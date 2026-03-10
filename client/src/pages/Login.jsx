@@ -58,12 +58,12 @@ const Login = () => {
     return (
         <div className="min-h-screen flex">
             {/* ─── Left: Image ──────────────────────────────────── */}
-            <div className="hidden lg:block lg:w-1/2 relative overflow-hidden bg-[#d5cec3]">
+            <div className="hidden lg:block lg:w-1/2 h-screen relative overflow-hidden bg-[#d5cec3]">
                 {/* IMAGE PLACEHOLDER — replace src with your image */}
                 <img
                     src="/login-bg.jpg"
                     alt="Interior design showcase"
-                    className="w-full h-full object-cover"
+                    className="absolute inset-0 w-full h-full object-cover"
                     onError={(e) => {
                         e.target.style.display = 'none';
                     }}
