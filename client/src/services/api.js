@@ -18,10 +18,20 @@ api.interceptors.request.use((config) => {
     return config;
 });
 
-// ─── Auth API calls ──────────────────────────────────────────
+// ─── Auth ────────────────────────────────────────────────────
 export const loginUser = (email, password) =>
     api.post('/auth/login', { email, password });
 
 export const getMe = () => api.get('/auth/me');
+
+// ─── Furniture ───────────────────────────────────────────────
+export const getFurniture = () => api.get('/furniture');
+
+// ─── Designs ─────────────────────────────────────────────────
+export const getUserDesigns = () => api.get('/designs');
+export const getDesignById = (id) => api.get(`/designs/${id}`);
+export const createDesign = (data) => api.post('/designs', data);
+export const updateDesign = (id, data) => api.put(`/designs/${id}`, data);
+export const deleteDesign = (id) => api.delete(`/designs/${id}`);
 
 export default api;
