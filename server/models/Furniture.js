@@ -10,7 +10,7 @@ const furnitureSchema = new mongoose.Schema(
         category: {
             type: String,
             required: true,
-            enum: ['Tables', 'Chairs', 'Sofas', 'Lighting', 'Storage', 'Decor'],
+            enum: ['Tables', 'Chairs', 'Sofas', 'Lighting', 'Storage', 'Decor', 'Architecture'],
         },
         icon: {
             type: String,

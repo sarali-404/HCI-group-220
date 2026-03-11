@@ -7,6 +7,7 @@ import TransformPanel from '../components/TransformPanel';
 import RoomCanvas from '../canvas/RoomCanvas';
 import { createDesign, updateDesign, getDesignById } from '../services/api';
 import { exportPNG, exportPDF } from '../utils/exportDesign';
+import { buildRoomShape, getWallSegments, getNearestPointOnSegment } from '../utils/roomUtils';
 import { LuPlus, LuDownload } from 'react-icons/lu';
 
 // ─── Generate unique ID ──────────────────────────────────────
@@ -50,13 +51,50 @@ const checkCollisions = (items) => {
 
             const aw = (a.width * a.scale) / 2;
             const ad = (a.depth * a.scale) / 2;
+            const ah = (a.height * a.scale);
             const bw = (b.width * b.scale) / 2;
             const bd = (b.depth * b.scale) / 2;
+            const bh = (b.height * b.scale);
 
+            // XZ plane overlap (2D)
             const overlapX = Math.abs(a.position.x - b.position.x) < aw + bw;
             const overlapZ = Math.abs(a.position.z - b.position.z) < ad + bd;
+            
+            // Y axis overlap (Height)
+            const ayMin = a.position.y || 0;
+            const ayMax = ayMin + ah;
+            const byMin = b.position.y || 0;
+            const byMax = byMin + bh;
+            const overlapY = ayMin < byMax && byMin < ayMax;
 
-            if (overlapX && overlapZ) {
+            if (overlapX && overlapZ && overlapY) {
+                // Special check for Architectural items: 
+                // Doors should flag if anything is roughly in front (swing area)
+                // Windows should flag if anything is blocking the glass at their height.
+                
+                // Door swing area check (refined)
+                if (a.category === 'Architecture' && a.name?.toLowerCase().includes('door')) {
+                    const door = a;
+                    const other = b;
+                    // For doors, check a 0.8m "swing zone" in front of the door
+                    // We approximate this by extending the door's depth in the collision check
+                    const swingDepth = 0.8;
+                    const overlapSwing = Math.abs(door.position.z - other.position.z) < (door.depth * door.scale + swingDepth) / 2 + (other.depth * other.scale) / 2;
+                    if (overlapSwing && overlapX && overlapY) {
+                        colliding.add(a.id);
+                        colliding.add(b.id);
+                    }
+                } else if (b.category === 'Architecture' && b.name?.toLowerCase().includes('door')) {
+                    const door = b;
+                    const other = a;
+                    const swingDepth = 0.8;
+                    const overlapSwing = Math.abs(door.position.z - other.position.z) < (door.depth * door.scale + swingDepth) / 2 + (other.depth * other.scale) / 2;
+                    if (overlapSwing && overlapX && overlapY) {
+                        colliding.add(a.id);
+                        colliding.add(b.id);
+                    }
+                }
+
                 colliding.add(a.id);
                 colliding.add(b.id);
             }
@@ -238,6 +276,7 @@ const DesignEditor = () => {
                         scale: f.scale || 1,
                         color: f.color || '#8B7355',
                         material: f.material || 'wood',
+                        category: f.category || 'Tables',
                     }));
                     dispatch({ type: 'LOAD', payload: items });
                 } catch (err) {
@@ -298,6 +337,7 @@ const DesignEditor = () => {
                 scale: 1,
                 color: catalogItem.color,
                 material: 'wood',
+                category: catalogItem.category,
             },
         });
     };
@@ -317,7 +357,42 @@ const DesignEditor = () => {
 
     // ─── Drag-move item position ────────────────────────────────
     const handleUpdateItemPosition = (itemId, position) => {
-        dispatch({ type: 'UPDATE_POSITION', payload: { id: itemId, position } });
+        let finalPos = { ...position };
+        let finalRotation = null;
+
+        const item = furnitureItems.find(f => f.id === itemId);
+        if (item?.category === 'Architecture' && roomData) {
+            // Wall Snapping Logic
+            const roomShape = buildRoomShape(roomData);
+            const wallSegments = getWallSegments(roomShape);
+            
+            let bestSnap = null;
+            let minDistance = Infinity;
+
+            // Map 3D scene Z back to 2D shape Y
+            const p = { x: position.x, y: -position.z };
+
+            wallSegments.forEach(([a, b]) => {
+                const snap = getNearestPointOnSegment(p, a, b);
+                if (snap.distance < minDistance) {
+                    minDistance = snap.distance;
+                    bestSnap = snap;
+                }
+            });
+
+            // If within 0.8m of any wall, snap to it
+            if (bestSnap && bestSnap.distance < 0.8) {
+                finalPos.x = bestSnap.x;
+                finalPos.z = -bestSnap.y;
+                // Rotate to match wall angle (- because we flipped Z/Y)
+                finalRotation = -(bestSnap.angle * 180) / Math.PI;
+            }
+        }
+
+        dispatch({ type: 'UPDATE_POSITION', payload: { id: itemId, position: finalPos } });
+        if (finalRotation !== null) {
+            dispatch({ type: 'UPDATE', payload: { id: itemId, changes: { rotation: finalRotation } } });
+        }
     };
 
     // ─── Generate room from config ─────────────────────────────

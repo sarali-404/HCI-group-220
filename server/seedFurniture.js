@@ -43,7 +43,12 @@ const furnitureData = [
     { name: 'Wall Painting', category: 'Decor', icon: '🖼️', shape: 'box', defaultWidth: 1.2, defaultDepth: 0.05, defaultHeight: 0.8, color: '#FFFFFF', price: 199.99 },
     { name: 'Wall Mirror', category: 'Decor', icon: '🪞', shape: 'box', defaultWidth: 0.8, defaultDepth: 0.03, defaultHeight: 1.0, color: '#E8E8E8', price: 129.99 },
     { name: 'Floor Mirror', category: 'Decor', icon: '🪞', shape: 'box', defaultWidth: 0.6, defaultDepth: 0.05, defaultHeight: 1.8, color: '#E8E8E8', price: 189.99 },
-    { name: 'Table Vase', category: 'Decor', icon: '🏺', shape: 'cylinder', defaultWidth: 0.2, defaultDepth: 0.2, defaultHeight: 0.4, color: '#DDA0DD', price: 49.99 },
+    { name: 'Table Vase', category: 'Decor', icon: '🏺', shape: 'cylinder', defaultWidth: 0.2, defaultDepth: 0.2, defaultHeight: 0.4, color: '#DDA0DD' },
+
+    // ─── Architecture ──────────────────────────────────────────
+    { name: 'Standard Door', category: 'Architecture', icon: '🚪', shape: 'box', defaultWidth: 0.9, defaultDepth: 0.15, defaultHeight: 2.1, color: '#8B4513' },
+    { name: 'Standard Window', category: 'Architecture', icon: '🪟', shape: 'box', defaultWidth: 1.2, defaultDepth: 0.15, defaultHeight: 1.2, color: '#ADD8E6' },
+    { name: 'Tall Window', category: 'Architecture', icon: '🪟', shape: 'box', defaultWidth: 0.8, defaultDepth: 0.15, defaultHeight: 2.0, color: '#ADD8E6' },
 ];
 
 const seed = async () => {

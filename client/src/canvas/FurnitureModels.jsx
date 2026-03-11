@@ -770,9 +770,100 @@ const TableVase = ({ w, h, matProps }) => {
     return (
         <group>
             <mesh position={[0, h / 2, 0]} castShadow>
-                {/* A capsule gives a nice rounded vase shape */}
                 <capsuleGeometry args={[w * 0.4, h - w * 0.8, 24, 24]} />
                 <meshPhysicalMaterial {...getMaterialProps('marble', matProps.color)} />
+            </mesh>
+        </group>
+    );
+};
+
+const PlantPot = ({ w, h, matProps }) => {
+    const potH = h * 0.5;
+    return (
+        <group>
+            <mesh position={[0, potH / 2, 0]} castShadow>
+                <cylinderGeometry args={[w * 0.45, w * 0.35, potH, 20]} />
+                <meshPhysicalMaterial color="#D2B48C" roughness={0.8} />
+            </mesh>
+            <mesh position={[0, potH, 0]}>
+                <cylinderGeometry args={[w * 0.43, w * 0.43, 0.02, 20]} />
+                <meshPhysicalMaterial color="#3a2718" roughness={1} />
+            </mesh>
+            <mesh position={[0, potH + (h - potH) / 2, 0]} castShadow>
+                <sphereGeometry args={[w * 0.5, 12, 12]} />
+                <meshPhysicalMaterial color="#228B22" roughness={0.9} />
+            </mesh>
+        </group>
+    );
+};
+
+// ─── Architecture models ──────────────────────────────────────
+const DoorModel = ({ w, h, d, matProps }) => {
+    const frameW = 0.05;
+    const doorW = w - frameW * 2;
+    const doorH = h - frameW;
+    return (
+        <group>
+            {/* Frame */}
+            <mesh position={[-w / 2 + frameW / 2, h / 2, 0]} castShadow>
+                <boxGeometry args={[frameW, h, d * 1.1]} />
+                <meshPhysicalMaterial {...getMaterialProps('wood', darken(matProps.color, 40))} />
+            </mesh>
+            <mesh position={[w / 2 - frameW / 2, h / 2, 0]} castShadow>
+                <boxGeometry args={[frameW, h, d * 1.1]} />
+                <meshPhysicalMaterial {...getMaterialProps('wood', darken(matProps.color, 40))} />
+            </mesh>
+            <mesh position={[0, h - frameW / 2, 0]} castShadow>
+                <boxGeometry args={[w, frameW, d * 1.1]} />
+                <meshPhysicalMaterial {...getMaterialProps('wood', darken(matProps.color, 40))} />
+            </mesh>
+            {/* Door Leaf — slightly open (30 deg) */}
+            <group position={[-w / 2 + frameW, frameW, 0]} rotation={[0, -Math.PI / 6, 0]}>
+                <mesh position={[doorW / 2, doorH / 2, 0]} castShadow>
+                    <boxGeometry args={[doorW, doorH, d * 0.8]} />
+                    <meshPhysicalMaterial {...matProps} />
+                </mesh>
+                {/* Handle */}
+                <mesh position={[doorW * 0.85, doorH * 0.5, d * 0.5]} castShadow>
+                    <boxGeometry args={[0.03, 0.15, 0.03]} />
+                    <meshPhysicalMaterial {...getMaterialProps('metal', '#aaa')} />
+                </mesh>
+            </group>
+        </group>
+    );
+};
+
+const WindowModel = ({ w, h, d, matProps, isTall = false }) => {
+    const frameW = 0.06;
+    const glassW = w - frameW * 2;
+    const glassH = h - frameW * 2;
+    return (
+        <group>
+            {/* Outer Frame */}
+            <mesh position={[0, h / 2, 0]} castShadow>
+                <boxGeometry args={[w, h, d]} />
+                <meshPhysicalMaterial {...getMaterialProps('metal', '#eee')} />
+            </mesh>
+            {/* Glass Pane */}
+            <mesh position={[0, h / 2, 0]}>
+                <boxGeometry args={[glassW, glassH, 0.02]} />
+                <meshPhysicalMaterial {...getMaterialProps('glass', '#ADD8E6')} />
+            </mesh>
+            {/* Cross bar (optional for look) */}
+            <mesh position={[0, h / 2, 0]}>
+                <boxGeometry args={[0.04, glassH, 0.03]} />
+                <meshPhysicalMaterial {...getMaterialProps('metal', '#ddd')} />
+            </mesh>
+            {isTall && (
+                <mesh position={[0, h / 2, 0]}>
+                    <boxGeometry args={[glassW, 0.04, 0.03]} />
+                    <meshPhysicalMaterial {...getMaterialProps('metal', '#ddd')} />
+                </mesh>
+            )}
+            {/* Sill */}
+            <mesh position={[0, frameW / 4, d / 2 + 0.02]} castShadow>
+                <boxGeometry args={[w + 0.1, 0.04, 0.1]} />
+                <meshPhysicalMaterial {...getMaterialProps('marble', '#fff')} />
             </mesh>
         </group>
     );
@@ -820,6 +911,11 @@ const FurnitureModel = ({ item }) => {
     if (name.includes('floor mirror')) return <FloorMirror w={w} h={h} d={d} matProps={matProps} />;
     if (name.includes('vase')) return <TableVase w={w} h={h} matProps={matProps} />;
     if (name.includes('plant')) return <PlantPot w={w} h={h} matProps={matProps} />;
+
+    // Architecture
+    if (name.includes('door')) return <DoorModel w={w} h={h} d={d} matProps={matProps} />;
+    if (name.includes('tall window')) return <WindowModel w={w} h={h} d={d} matProps={matProps} isTall />;
+    if (name.includes('window')) return <WindowModel w={w} h={h} d={d} matProps={matProps} />;
 
     // Fallback — basic box with material properties
     return (

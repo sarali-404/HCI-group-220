@@ -3,84 +3,16 @@ import { Canvas, useThree } from '@react-three/fiber';
 import { OrbitControls, OrthographicCamera, PerspectiveCamera, Grid } from '@react-three/drei';
 import * as THREE from 'three';
 import FurnitureModel from './FurnitureModels';
+import { buildRoomShape, getWallSegments } from '../utils/roomUtils';
 
-// ─── Build a THREE.Shape for the room floor ─────────────────
-const buildRoomShape = (roomData) => {
-    const { length, width, shape } = roomData;
-    const s = new THREE.Shape();
-
-    switch (shape) {
-        case 'l-shape': {
-            // L-shape: full rectangle with a rectangular cutout at top-right
-            const cutW = roomData.lCutWidth || length * 0.4;
-            const cutH = roomData.lCutDepth || width * 0.4;
-            s.moveTo(-length / 2, -width / 2);
-            s.lineTo(length / 2, -width / 2);
-            s.lineTo(length / 2, width / 2 - cutH);
-            s.lineTo(length / 2 - cutW, width / 2 - cutH);
-            s.lineTo(length / 2 - cutW, width / 2);
-            s.lineTo(-length / 2, width / 2);
-            s.closePath();
-            break;
-        }
-        case 't-shape': {
-            // T-shape: wide top bar + narrow center stem
-            const barLen = roomData.tBarLength || length;
-            const barW = roomData.tBarWidth || width * 0.3;
-            const stemLen = roomData.tStemLength || length * 0.4;
-            const stemW = roomData.tStemWidth || width * 0.7;
-            const totalH = barW + stemW;
-            s.moveTo(-barLen / 2, totalH / 2);
-            s.lineTo(barLen / 2, totalH / 2);
-            s.lineTo(barLen / 2, totalH / 2 - barW);
-            s.lineTo(stemLen / 2, totalH / 2 - barW);
-            s.lineTo(stemLen / 2, -totalH / 2);
-            s.lineTo(-stemLen / 2, -totalH / 2);
-            s.lineTo(-stemLen / 2, totalH / 2 - barW);
-            s.lineTo(-barLen / 2, totalH / 2 - barW);
-            s.closePath();
-            break;
-        }
-        case 'square': {
-            const side = Math.min(length, width);
-            s.moveTo(-side / 2, -side / 2);
-            s.lineTo(side / 2, -side / 2);
-            s.lineTo(side / 2, side / 2);
-            s.lineTo(-side / 2, side / 2);
-            s.closePath();
-            break;
-        }
-        case 'rectangle':
-        default: {
-            s.moveTo(-length / 2, -width / 2);
-            s.lineTo(length / 2, -width / 2);
-            s.lineTo(length / 2, width / 2);
-            s.lineTo(-length / 2, width / 2);
-            s.closePath();
-            break;
-        }
-    }
-
-    return s;
-};
-
-// ─── Get wall segments (pairs of [start, end] points) ────────
-const getWallSegments = (roomShape) => {
-    const pts = roomShape.getPoints();
-    const segments = [];
-    for (let i = 0; i < pts.length; i++) {
-        const a = pts[i];
-        const b = pts[(i + 1) % pts.length];
-        segments.push([a, b]);
-    }
-    return segments;
-};
+// Wall segments are now imported from roomUtils
 
 // ─── Single furniture mesh ───────────────────────────────────
-const FurnitureMesh = ({ item, isSelected, onClick, onPointerDown, colliding }) => {
+const FurnitureMesh = ({ item, isSelected, onClick, onPointerDown, colliding, is3D }) => {
     const w = item.width * item.scale;
     const h = item.height * item.scale;
     const d = item.depth * item.scale;
+    const name = item.name?.toLowerCase() || '';
 
     const color = colliding ? '#ff4444' : item.color;
     const displayItem = colliding ? { ...item, color } : item;
@@ -103,8 +35,50 @@ const FurnitureMesh = ({ item, isSelected, onClick, onPointerDown, colliding }) 
                 <meshBasicMaterial visible={false} />
             </mesh>
 
-            {/* Detailed 3D model */}
-            <FurnitureModel item={displayItem} />
+            {/* Detailed 3D model (or 2D representation) */}
+            {is3D ? (
+                <FurnitureModel item={displayItem} />
+            ) : (
+                <group>
+                    {/* Basic box footprint */}
+                    <mesh position={[0, 0.01, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+                        <planeGeometry args={[w, d]} />
+                        <meshBasicMaterial color={color} transparent opacity={0.4} />
+                    </mesh>
+                    
+                    {/* Architectural 2D symbols */}
+                    {item.category === 'Architecture' && (
+                        <group>
+                            {name.includes('door') && (
+                                <group>
+                                    {/* Door leaf (open) */}
+                                    <mesh position={[-w / 2, 0.02, d / 2]} rotation={[-Math.PI / 2, -Math.PI / 4, 0]}>
+                                        <planeGeometry args={[w, 0.05]} />
+                                        <meshBasicMaterial color="#B87A4B" />
+                                    </mesh>
+                                    {/* Swing Arc */}
+                                    <mesh position={[-w / 2, 0.015, d / 2]} rotation={[-Math.PI / 2, 0, 0]}>
+                                        <ringGeometry args={[w - 0.02, w, 32, 1, 0, Math.PI / 4]} />
+                                        <meshBasicMaterial color="#B87A4B" transparent opacity={0.3} />
+                                    </mesh>
+                                </group>
+                            )}
+                            {name.includes('window') && (
+                                <group>
+                                    <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+                                        <planeGeometry args={[w, d * 0.3]} />
+                                        <meshBasicMaterial color="#ADD8E6" />
+                                    </mesh>
+                                    <mesh position={[0, 0.025, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+                                        <planeGeometry args={[w, 0.02]} />
+                                        <meshBasicMaterial color="#fff" />
+                                    </mesh>
+                                </group>
+                            )}
+                        </group>
+                    )}
+                </group>
+            )}
 
             {/* Selection outline */}
             {isSelected && (
@@ -297,6 +271,7 @@ const RoomCanvas = forwardRef(({ roomData, furnitureItems, selectedId, onSelectI
                     item={item}
                     isSelected={selectedId === item.id}
                     colliding={collisions.has(item.id)}
+                    is3D={is3D}
                     onClick={() => onSelectItem(item.id)}
                     onPointerDown={(e) => handlePointerDown(e, item.id)}
                 />
