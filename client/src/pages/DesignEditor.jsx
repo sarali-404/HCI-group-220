@@ -6,7 +6,8 @@ import FurnitureCatalog from '../components/FurnitureCatalog';
 import TransformPanel from '../components/TransformPanel';
 import RoomCanvas from '../canvas/RoomCanvas';
 import { createDesign, updateDesign, getDesignById } from '../services/api';
-import { LuPlus } from 'react-icons/lu';
+import { exportPNG, exportPDF } from '../utils/exportDesign';
+import { LuPlus, LuDownload } from 'react-icons/lu';
 
 // ─── Generate unique ID ──────────────────────────────────────
 let _uid = 0;
@@ -112,41 +113,72 @@ const ProfileDropdown = ({ userInitial, user, logout, darkMode, textPrimary, tex
     );
 };
 
+// ─── Export Modal ─────────────────────────────────────────────
+const ExportModal = ({ darkMode, onClose, onExport, is3D }) => {
+    const [format, setFormat] = useState('png');
+    const [exporting, setExporting] = useState(false);
+    const bg = darkMode ? 'bg-[#2a2a2a]' : 'bg-white';
+    const text = darkMode ? 'text-white' : 'text-[#2d2a26]';
+    const subtext = darkMode ? 'text-gray-400' : 'text-[#9b9590]';
+    const optCls = (active) => `flex-1 py-2.5 rounded-lg text-sm font-medium border-2 transition cursor-pointer text-center ${
+        active
+            ? 'border-[#B87A4B] bg-[#B87A4B]/10 text-[#B87A4B]'
+            : darkMode ? 'border-[#444] text-gray-400 hover:border-[#666]'
+            : 'border-[#d4cfc9] text-[#9b9590] hover:border-[#b5b0a9]'
+    }`;
+
+    const doExport = async () => {
+        setExporting(true);
+        await new Promise(r => setTimeout(r, 100));
+        onExport(format);
+        setExporting(false);
+        onClose();
+    };
+
+    return (
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 backdrop-blur-sm">
+            <div className={`w-full max-w-sm rounded-2xl shadow-2xl p-6 ${bg}`}>
+                <div className="flex items-center justify-between mb-5">
+                    <h3 className={`text-lg font-bold ${text}`} style={{ fontFamily: "'Georgia', serif" }}>Export Design</h3>
+                    <button onClick={onClose} className={`${subtext} text-xl cursor-pointer hover:opacity-70`}>✕</button>
+                </div>
+                <p className={`text-xs mb-2 ${subtext}`}>
+                    Current view: <span className="font-semibold">{is3D ? '3D Perspective' : '2D Floor Plan'}</span>
+                </p>
+                <div className="flex gap-3 mb-5 mt-4">
+                    {['png', 'pdf'].map((f) => (
+                        <button key={f} onClick={() => setFormat(f)} className={optCls(format === f)}>
+                            {f.toUpperCase()}
+                        </button>
+                    ))}
+                </div>
+                <button
+                    onClick={doExport}
+                    disabled={exporting}
+                    className="w-full py-3 rounded-lg bg-[#B87A4B] hover:bg-[#a56b3f] text-white font-semibold transition cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+                >
+                    <LuDownload className="w-4 h-4" />
+                    {exporting ? 'Exporting...' : `Download ${format.toUpperCase()}`}
+                </button>
+            </div>
+        </div>
+    );
+};
+
 // ─── Confirmation Modal ───────────────────────────────────────
 const ConfirmNewDesignModal = ({ darkMode, onSaveAndNew, onDiscardAndNew, onCancel }) => {
     const bg = darkMode ? 'bg-[#2a2a2a]' : 'bg-white';
     const text = darkMode ? 'text-white' : 'text-[#2d2a26]';
     const subtext = darkMode ? 'text-gray-400' : 'text-[#9b9590]';
-
     return (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm">
             <div className={`w-full max-w-sm rounded-2xl shadow-2xl p-6 ${bg} animate-[fadeIn_0.2s_ease-in-out]`}>
-                <h3 className={`text-lg font-bold mb-2 ${text}`} style={{ fontFamily: "'Georgia', serif" }}>
-                    Create New Design
-                </h3>
-                <p className={`text-sm mb-5 ${subtext}`}>
-                    Do you want to save your current design before starting a new one?
-                </p>
+                <h3 className={`text-lg font-bold mb-2 ${text}`} style={{ fontFamily: "'Georgia', serif" }}>Create New Design</h3>
+                <p className={`text-sm mb-5 ${subtext}`}>Do you want to save your current design before starting a new one?</p>
                 <div className="space-y-2">
-                    <button
-                        onClick={onSaveAndNew}
-                        className="w-full py-2.5 rounded-lg bg-[#B87A4B] hover:bg-[#a56b3f] text-white font-semibold transition cursor-pointer text-sm"
-                    >
-                        Save & Create New
-                    </button>
-                    <button
-                        onClick={onDiscardAndNew}
-                        className="w-full py-2.5 rounded-lg bg-red-500/10 text-red-500 hover:bg-red-500/20 transition-colors cursor-pointer text-sm font-medium"
-                    >
-                        Discard & Create New
-                    </button>
-                    <button
-                        onClick={onCancel}
-                        className={`w-full py-2.5 rounded-lg border transition-colors cursor-pointer text-sm font-medium ${darkMode ? 'border-[#444] text-gray-400 hover:bg-[#333]' : 'border-[#d4cfc9] text-[#9b9590] hover:bg-[#f5f1eb]'
-                            }`}
-                    >
-                        Cancel
-                    </button>
+                    <button onClick={onSaveAndNew} className="w-full py-2.5 rounded-lg bg-[#B87A4B] hover:bg-[#a56b3f] text-white font-semibold transition cursor-pointer text-sm">Save & Create New</button>
+                    <button onClick={onDiscardAndNew} className="w-full py-2.5 rounded-lg bg-red-500/10 text-red-500 hover:bg-red-500/20 transition-colors cursor-pointer text-sm font-medium">Discard & Create New</button>
+                    <button onClick={onCancel} className={`w-full py-2.5 rounded-lg border transition-colors cursor-pointer text-sm font-medium ${darkMode ? 'border-[#444] text-gray-400 hover:bg-[#333]' : 'border-[#d4cfc9] text-[#9b9590] hover:bg-[#f5f1eb]'}`}>Cancel</button>
                 </div>
             </div>
         </div>
@@ -173,6 +205,8 @@ const DesignEditor = () => {
     const [saveSuccess, setSaveSuccess] = useState(false);
     const [savedDesignId, setSavedDesignId] = useState(designId || null);
     const [showNewDesignConfirm, setShowNewDesignConfirm] = useState(false);
+    const [showExportModal, setShowExportModal] = useState(false);
+    const canvasRef = useRef();
 
     // Undo / Redo stacks
     const [history, setHistory] = useState([]);
@@ -355,6 +389,21 @@ const DesignEditor = () => {
         startNewDesign();
     };
 
+    // ─── Export handler ─────────────────────────────────────────
+    const handleExport = (format) => {
+        const glCanvas = canvasRef.current?.captureCanvas();
+        if (!glCanvas) {
+            alert('Canvas not ready. Please wait for the 3D scene to load.');
+            return;
+        }
+        const name = designName || 'room-design';
+        if (format === 'pdf') {
+            exportPDF(glCanvas, { designName: name, roomData, furnitureItems, is3D });
+        } else {
+            exportPNG(glCanvas, name);
+        }
+    };
+
     // ─── Theme classes ──────────────────────────────────────────
     const navBg = darkMode ? 'bg-[#222222] border-[#333]' : 'bg-white border-[#e8e2da]';
     const textPrimary = darkMode ? 'text-white' : 'text-[#2d2a26]';
@@ -387,7 +436,7 @@ const DesignEditor = () => {
                         </h1>
                     </div>
 
-                    {/* Right — new design btn + theme toggle + profile */}
+                    {/* Right — new design btn + export + theme toggle + profile */}
                     <div className="flex items-center gap-3">
                         {/* Create New Design Button */}
                         <button
@@ -400,6 +449,21 @@ const DesignEditor = () => {
                         >
                             <LuPlus className="w-5 h-5" />
                         </button>
+
+                        {/* Export Button */}
+                        {roomData && (
+                            <button
+                                onClick={() => setShowExportModal(true)}
+                                title="Export Design"
+                                className={`w-10 h-10 rounded-full flex items-center justify-center border transition-all cursor-pointer ${
+                                    darkMode
+                                        ? 'bg-[#333] border-[#444] hover:bg-[#3a3a3a] text-green-400'
+                                        : 'bg-[#f5f1eb] border-[#e0dbd4] hover:bg-[#ede9e3] text-green-600'
+                                }`}
+                            >
+                                <LuDownload className="w-5 h-5" />
+                            </button>
+                        )}
 
                         <button
                             onClick={() => setDarkMode(!darkMode)}
@@ -495,6 +559,7 @@ const DesignEditor = () => {
                     <div className="flex-1">
                         {roomData ? (
                             <RoomCanvas
+                                ref={canvasRef}
                                 roomData={roomData}
                                 furnitureItems={furnitureItems}
                                 selectedId={selectedId}
@@ -566,6 +631,16 @@ const DesignEditor = () => {
                     onSaveAndNew={handleSaveAndNew}
                     onDiscardAndNew={handleDiscardAndNew}
                     onCancel={() => setShowNewDesignConfirm(false)}
+                />
+            )}
+
+            {/* Export Modal */}
+            {showExportModal && (
+                <ExportModal
+                    darkMode={darkMode}
+                    is3D={is3D}
+                    onClose={() => setShowExportModal(false)}
+                    onExport={handleExport}
                 />
             )}
         </div>

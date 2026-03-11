@@ -4,6 +4,7 @@ import {
     LuLamp, LuLampDesk, LuSparkles,
     LuBookOpen, LuTv, LuArchive,
     LuRectangleHorizontal, LuFlower2, LuPackage,
+    LuImage, LuTreePine, LuClover
 } from 'react-icons/lu';
 
 // Category → icon component
@@ -36,6 +37,13 @@ const ITEM_ICONS = {
     'Cabinet': LuArchive,
     'Area Rug': LuRectangleHorizontal,
     'Plant Pot': LuFlower2,
+    'Large Floor Plant': LuTreePine,
+    'Cactus': LuClover,
+    'Small Desk Plant': LuFlower2,
+    'Wall Painting': LuImage,
+    'Wall Mirror': LuSquare,
+    'Floor Mirror': LuRectangleHorizontal,
+    'Table Vase': LuCoffee,
 };
 
 // Get icon component for a furniture item by name

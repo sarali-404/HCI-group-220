@@ -144,6 +144,22 @@ const TransformPanel = ({ selectedItem, onUpdate, onSave, saving, saveSuccess, d
                             />
                         </div>
 
+                        {/* Height off floor (Y in 3D) */}
+                        <div>
+                            <div className="flex justify-between mb-1">
+                                <span className={`text-sm ${subtext}`}>Height ↕ (off floor)</span>
+                                <span className={`text-sm ${text}`}>{(selectedItem.position.y ?? 0).toFixed(2)}m</span>
+                            </div>
+                            <input
+                                type="range"
+                                min="0" max="3" step="0.05"
+                                value={selectedItem.position.y ?? 0}
+                                onChange={(e) => onUpdate({ position: { ...selectedItem.position, y: Number(e.target.value) } })}
+                                className={`w-full h-1.5 rounded-full cursor-pointer ${sliderTrack}`}
+                            />
+                            <p className={`text-xs mt-0.5 ${subtext}`}>Lift for walls, shelves, table-top items</p>
+                        </div>
+
                         {/* Color */}
                         <div>
                             <span className={`text-sm ${subtext}`}>Color</span>

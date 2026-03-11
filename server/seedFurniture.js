@@ -37,6 +37,13 @@ const furnitureData = [
     // ─── Decor ─────────────────────────────────────────────────
     { name: 'Area Rug', category: 'Decor', icon: '🟫', shape: 'box', defaultWidth: 2.5, defaultDepth: 1.8, defaultHeight: 0.02, color: '#BC8F8F', price: 329.99 },
     { name: 'Plant Pot', category: 'Decor', icon: '🪴', shape: 'cylinder', defaultWidth: 0.4, defaultDepth: 0.4, defaultHeight: 0.8, color: '#228B22', price: 79.99 },
+    { name: 'Large Floor Plant', category: 'Decor', icon: '🌴', shape: 'cylinder', defaultWidth: 0.6, defaultDepth: 0.6, defaultHeight: 1.5, color: '#2E8B57', price: 149.99 },
+    { name: 'Cactus', category: 'Decor', icon: '🌵', shape: 'cylinder', defaultWidth: 0.3, defaultDepth: 0.3, defaultHeight: 0.7, color: '#3CB371', price: 59.99 },
+    { name: 'Small Desk Plant', category: 'Decor', icon: '🌱', shape: 'cylinder', defaultWidth: 0.2, defaultDepth: 0.2, defaultHeight: 0.3, color: '#00FA9A', price: 29.99 },
+    { name: 'Wall Painting', category: 'Decor', icon: '🖼️', shape: 'box', defaultWidth: 1.2, defaultDepth: 0.05, defaultHeight: 0.8, color: '#FFFFFF', price: 199.99 },
+    { name: 'Wall Mirror', category: 'Decor', icon: '🪞', shape: 'box', defaultWidth: 0.8, defaultDepth: 0.03, defaultHeight: 1.0, color: '#E8E8E8', price: 129.99 },
+    { name: 'Floor Mirror', category: 'Decor', icon: '🪞', shape: 'box', defaultWidth: 0.6, defaultDepth: 0.05, defaultHeight: 1.8, color: '#E8E8E8', price: 189.99 },
+    { name: 'Table Vase', category: 'Decor', icon: '🏺', shape: 'cylinder', defaultWidth: 0.2, defaultDepth: 0.2, defaultHeight: 0.4, color: '#DDA0DD', price: 49.99 },
 ];
 
 const seed = async () => {

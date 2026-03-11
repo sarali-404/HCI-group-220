@@ -1,0 +1,153 @@
+import { jsPDF } from 'jspdf';
+
+/**
+ * Download the current canvas as a PNG file.
+ * @param {HTMLCanvasElement} glCanvas - the WebGL canvas element
+ * @param {string} filename
+ */
+export const exportPNG = (glCanvas, filename = 'room-design') => {
+    // WebGL canvases need preserveDrawingBuffer:true OR we can use the gl.readPixels approach.
+    // R3F exposes gl.domElement which is the <canvas> element.
+    const dataUrl = glCanvas.toDataURL('image/png');
+    const link = document.createElement('a');
+    link.download = `${filename}.png`;
+    link.href = dataUrl;
+    link.click();
+};
+
+/**
+ * Build a professional PDF with:
+ * - Header (design name, date, view type)
+ * - Room info table (shape, dimensions)
+ * - Canvas screenshot
+ * - Furniture legend
+ */
+export const exportPDF = (glCanvas, { designName, roomData, furnitureItems, is3D }) => {
+    const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+    const pageW = pdf.internal.pageSize.getWidth();   // 297mm
+    const pageH = pdf.internal.pageSize.getHeight();  // 210mm
+    const margin = 15;
+
+    // ── Brand colours
+    const accentR = 184, accentG = 122, accentB = 75;  // #B87A4B
+    const darkR = 45, darkG = 42, darkB = 38;           // #2d2a26
+
+    // ── Header bar
+    pdf.setFillColor(accentR, accentG, accentB);
+    pdf.rect(0, 0, pageW, 20, 'F');
+
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(16);
+    pdf.setTextColor(255, 255, 255);
+    pdf.text('VIZO — Room Design Export', margin, 13);
+
+    const now = new Date();
+    pdf.setFontSize(8);
+    pdf.setFont('helvetica', 'normal');
+    pdf.text(now.toLocaleString(), pageW - margin, 13, { align: 'right' });
+
+    // ── Design title
+    pdf.setTextColor(darkR, darkG, darkB);
+    pdf.setFontSize(13);
+    pdf.setFont('helvetica', 'bold');
+    pdf.text(designName || 'Untitled Design', margin, 30);
+
+    pdf.setFontSize(9);
+    pdf.setFont('helvetica', 'normal');
+    pdf.setTextColor(100, 100, 100);
+    pdf.text(`View: ${is3D ? '3D Perspective' : '2D Floor Plan'}`, margin, 36);
+
+    // ── Room info box
+    const infoX = margin;
+    const infoY = 40;
+    const infoW = 75;
+    const infoH = 38;
+
+    pdf.setFillColor(250, 248, 245);
+    pdf.setDrawColor(220, 215, 210);
+    pdf.setLineWidth(0.3);
+    pdf.roundedRect(infoX, infoY, infoW, infoH, 3, 3, 'FD');
+
+    pdf.setFontSize(8);
+    pdf.setFont('helvetica', 'bold');
+    pdf.setTextColor(accentR, accentG, accentB);
+    pdf.text('Room Information', infoX + 4, infoY + 7);
+
+    pdf.setFont('helvetica', 'normal');
+    pdf.setTextColor(darkR, darkG, darkB);
+    const shape = roomData?.shape || 'rectangle';
+    const length = roomData?.length ?? '–';
+    const width = roomData?.width ?? '–';
+    const height = roomData?.height ?? '–';
+
+    const infoLines = [
+        ['Shape', shape.charAt(0).toUpperCase() + shape.slice(1)],
+        ['Length', `${length} m`],
+        ['Width', `${width} m`],
+        ['Height', `${height} m`],
+        ['Floor Area', `${(length * width).toFixed(1)} m²`],
+    ];
+
+    infoLines.forEach(([label, value], i) => {
+        const ty = infoY + 14 + i * 6;
+        pdf.setFont('helvetica', 'bold');
+        pdf.text(`${label}:`, infoX + 4, ty);
+        pdf.setFont('helvetica', 'normal');
+        pdf.text(value, infoX + 30, ty);
+    });
+
+    // ── Furniture legend
+    const legX = margin;
+    const legY = infoY + infoH + 6;
+    const legW = infoW;
+
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(8);
+    pdf.setTextColor(accentR, accentG, accentB);
+    pdf.text('Furniture List', legX, legY + 4);
+
+    pdf.setFont('helvetica', 'normal');
+    pdf.setTextColor(darkR, darkG, darkB);
+    pdf.setFontSize(7.5);
+
+    const uniqueItems = {};
+    furnitureItems.forEach((f) => {
+        uniqueItems[f.name] = (uniqueItems[f.name] || 0) + 1;
+    });
+
+    let legRow = 0;
+    Object.entries(uniqueItems).forEach(([name, count]) => {
+        const ty = legY + 10 + legRow * 5.5;
+        if (ty > pageH - margin) return; // overflow guard
+        pdf.setFillColor(accentR, accentG, accentB);
+        pdf.circle(legX + 2, ty - 1.5, 1, 'F');
+        pdf.text(`${name}  ×${count}`, legX + 5, ty);
+        legRow++;
+    });
+
+    if (furnitureItems.length === 0) {
+        pdf.setTextColor(150, 150, 150);
+        pdf.text('No furniture placed', legX + 5, legY + 10);
+    }
+
+    // ── Canvas screenshot
+    const imgData = glCanvas.toDataURL('image/png');
+    const imgX = margin + infoW + 8;
+    const imgW = pageW - imgX - margin;
+    const imgH = pageH - 30 - margin; // top=30, bottom margin
+
+    // Draw a subtle frame behind the image
+    pdf.setFillColor(240, 235, 228);
+    pdf.setDrawColor(200, 190, 180);
+    pdf.roundedRect(imgX - 1, 29, imgW + 2, imgH + 2, 2, 2, 'FD');
+
+    pdf.addImage(imgData, 'PNG', imgX, 30, imgW, imgH, undefined, 'FAST');
+
+    // ── Footer
+    pdf.setFontSize(7);
+    pdf.setFont('helvetica', 'italic');
+    pdf.setTextColor(180, 180, 180);
+    pdf.text('Generated by Vizo Room Planner', pageW / 2, pageH - 5, { align: 'center' });
+
+    pdf.save(`${designName || 'room-design'}.pdf`);
+};

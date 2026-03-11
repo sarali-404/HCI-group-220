@@ -1,5 +1,5 @@
-import { useRef, useMemo, useState } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { useRef, useMemo, useState, forwardRef, useImperativeHandle } from 'react';
+import { Canvas, useThree } from '@react-three/fiber';
 import { OrbitControls, OrthographicCamera, PerspectiveCamera, Grid } from '@react-three/drei';
 import * as THREE from 'three';
 import FurnitureModel from './FurnitureModels';
@@ -90,7 +90,7 @@ const FurnitureMesh = ({ item, isSelected, onClick, onPointerDown, colliding }) 
 
     return (
         <group
-            position={[item.position.x, 0, item.position.z]}
+            position={[item.position.x, item.position.y ?? 0, item.position.z]}
             rotation={[0, (item.rotation * Math.PI) / 180, 0]}
         >
             {/* Interactive hit area (invisible) */}
@@ -205,8 +205,17 @@ const DragPlane = ({ onDrag, onDragEnd, isDragging }) => {
     );
 };
 
+// ─── Inner helper: gives parent access to the WebGL context ──
+const CanvasCaptureHelper = ({ captureRef }) => {
+    const { gl } = useThree();
+    useImperativeHandle(captureRef, () => ({
+        captureCanvas: () => gl.domElement,
+    }));
+    return null;
+};
+
 // ─── Main Canvas Component ───────────────────────────────────
-const RoomCanvas = ({ roomData, furnitureItems, selectedId, onSelectItem, onUpdateItemPosition, is3D, collisions, darkMode }) => {
+const RoomCanvas = forwardRef(({ roomData, furnitureItems, selectedId, onSelectItem, onUpdateItemPosition, is3D, collisions, darkMode }, ref) => {
     const [isDragging, setIsDragging] = useState(false);
     const [dragId, setDragId] = useState(null);
 
@@ -232,9 +241,11 @@ const RoomCanvas = ({ roomData, furnitureItems, selectedId, onSelectItem, onUpda
     return (
         <Canvas
             shadows
+            gl={{ preserveDrawingBuffer: true }}
             onPointerMissed={() => onSelectItem(null)}
             style={{ background: is3D ? (darkMode ? '#1a1a1a' : '#d9d5cf') : (darkMode ? '#111111' : '#e8e4de') }}
         >
+            <CanvasCaptureHelper captureRef={ref} />
             {/* 2D camera (top-down orthographic) */}
             {!is3D && (
                 <OrthographicCamera
@@ -299,6 +310,6 @@ const RoomCanvas = ({ roomData, furnitureItems, selectedId, onSelectItem, onUpda
             />
         </Canvas>
     );
-};
+});
 
 export default RoomCanvas;

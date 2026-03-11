@@ -622,36 +622,157 @@ const AreaRug = ({ w, d, matProps }) => {
     );
 };
 
-const PlantPot = ({ w, h, matProps }) => {
-    const potH = h * 0.35;
-    const plantH = h * 0.65;
+const LargeFloorPlant = ({ w, h, matProps }) => {
+    const potH = h * 0.3;
+    const plantH = h * 0.7;
     return (
         <group>
             {/* Pot */}
             <mesh position={[0, potH / 2, 0]} castShadow>
-                <cylinderGeometry args={[w * 0.35, w * 0.28, potH, 20]} />
-                <meshPhysicalMaterial {...getMaterialProps('concrete', '#8B6914')} />
+                <cylinderGeometry args={[w * 0.25, w * 0.2, potH, 20]} />
+                <meshPhysicalMaterial {...getMaterialProps('concrete', '#555555')} />
             </mesh>
             {/* Soil */}
             <mesh position={[0, potH - 0.01, 0]}>
-                <cylinderGeometry args={[w * 0.33, w * 0.33, 0.03, 20]} />
-                <meshPhysicalMaterial color="#4a3728" roughness={1} />
+                <cylinderGeometry args={[w * 0.24, w * 0.24, 0.02, 20]} />
+                <meshPhysicalMaterial color="#3a2718" roughness={1} />
             </mesh>
-            {/* Foliage — cluster of spheres */}
-            {[
-                [0, potH + plantH * 0.5, 0, plantH * 0.35],
-                [-w * 0.15, potH + plantH * 0.35, w * 0.1, plantH * 0.25],
-                [w * 0.12, potH + plantH * 0.4, -w * 0.08, plantH * 0.28],
-            ].map(([x, y, z, r], i) => (
-                <mesh key={i} position={[x, y, z]} castShadow>
-                    <sphereGeometry args={[r, 16, 16]} />
-                    <meshPhysicalMaterial color="#228B22" roughness={0.9} metalness={0} />
-                </mesh>
-            ))}
             {/* Stem */}
             <mesh position={[0, potH + plantH * 0.2, 0]}>
-                <cylinderGeometry args={[0.015, 0.015, plantH * 0.5, 8]} />
+                <cylinderGeometry args={[0.02, 0.03, plantH * 0.5, 8]} />
                 <meshPhysicalMaterial color="#2E8B57" roughness={0.8} />
+            </mesh>
+            {/* Large Leaves */}
+            {[
+                [0, potH + plantH * 0.5, 0, w * 0.4],
+                [-w * 0.2, potH + plantH * 0.35, w * 0.15, w * 0.3],
+                [w * 0.15, potH + plantH * 0.6, -w * 0.1, w * 0.35],
+                [0, potH + plantH * 0.75, w * 0.1, w * 0.25],
+            ].map(([x, y, z, r], i) => (
+                <mesh key={i} position={[x, y, z]} castShadow>
+                    <sphereGeometry args={[r, 24, 24]} />
+                    <meshPhysicalMaterial color="#228B22" roughness={0.7} />
+                </mesh>
+            ))}
+        </group>
+    );
+};
+
+const CactusTree = ({ w, h, matProps }) => {
+    const potH = h * 0.2;
+    const bodyH = h * 0.7;
+    return (
+        <group>
+            <mesh position={[0, potH / 2, 0]} castShadow>
+                <cylinderGeometry args={[w * 0.35, w * 0.3, potH, 20]} />
+                <meshPhysicalMaterial color="#D2B48C" roughness={0.9} />
+            </mesh>
+            <mesh position={[0, potH - 0.01, 0]}>
+                <cylinderGeometry args={[w * 0.34, w * 0.34, 0.02, 20]} />
+                <meshPhysicalMaterial color="#8B4513" roughness={1} />
+            </mesh>
+            {/* Main Body */}
+            <mesh position={[0, potH + bodyH / 2, 0]} castShadow>
+                <capsuleGeometry args={[w * 0.15, bodyH - w * 0.3, 12, 16]} />
+                <meshPhysicalMaterial color="#3CB371" roughness={0.8} />
+            </mesh>
+            {/* Left Arm */}
+            <mesh position={[-w * 0.18, potH + bodyH * 0.4, 0]} rotation={[0, 0, Math.PI / 4]} castShadow>
+                <capsuleGeometry args={[w * 0.08, bodyH * 0.2, 12, 12]} />
+                <meshPhysicalMaterial color="#3CB371" roughness={0.8} />
+            </mesh>
+            {/* Right Arm */}
+            <mesh position={[w * 0.2, potH + bodyH * 0.6, 0]} rotation={[0, 0, -Math.PI / 3]} castShadow>
+                <capsuleGeometry args={[w * 0.09, bodyH * 0.25, 12, 12]} />
+                <meshPhysicalMaterial color="#3CB371" roughness={0.8} />
+            </mesh>
+        </group>
+    );
+};
+
+const DeskPlant = ({ w, h, matProps }) => {
+    const potH = h * 0.4;
+    return (
+        <group>
+            <mesh position={[0, potH / 2, 0]} castShadow>
+                <cylinderGeometry args={[w * 0.3, w * 0.25, potH, 16]} />
+                <meshPhysicalMaterial color="#F5F5DC" roughness={0.4} clearcoat={0.5} />
+            </mesh>
+            <mesh position={[0, potH + (h - potH) / 2, 0]} castShadow>
+                <sphereGeometry args={[w * 0.4, 16, 16]} />
+                <meshPhysicalMaterial color="#32CD32" roughness={0.8} />
+            </mesh>
+        </group>
+    );
+};
+
+const WallPainting = ({ w, h, d, matProps }) => {
+    return (
+        <group>
+            {/* Frame */}
+            <mesh position={[0, h / 2, 0]} castShadow>
+                <boxGeometry args={[w, h, d]} />
+                <meshPhysicalMaterial {...getMaterialProps('wood', '#3E2723')} />
+            </mesh>
+            {/* Canvas */}
+            <mesh position={[0, h / 2, d / 2 + 0.001]}>
+                <planeGeometry args={[w * 0.85, h * 0.85]} />
+                <meshPhysicalMaterial color="#FFFFFF" roughness={1} />
+            </mesh>
+            {/* Abstract Art Shapes */}
+            <mesh position={[w * 0.1, h * 0.6, d / 2 + 0.002]}>
+                <planeGeometry args={[w * 0.4, h * 0.3]} />
+                <meshPhysicalMaterial color="#FF6F61" roughness={0.9} />
+            </mesh>
+            <mesh position={[-w * 0.15, h * 0.4, d / 2 + 0.002]}>
+                <circleGeometry args={[w * 0.2, 32]} />
+                <meshPhysicalMaterial color="#6B5B95" roughness={0.9} />
+            </mesh>
+        </group>
+    );
+};
+
+const WallMirror = ({ w, h, d, matProps }) => {
+    return (
+        <group>
+            {/* Frame */}
+            <mesh position={[0, h / 2, 0]} castShadow>
+                <boxGeometry args={[w, h, d]} />
+                <meshPhysicalMaterial {...getMaterialProps('metal', '#D4AF37')} />
+            </mesh>
+            {/* Mirror Surface */}
+            <mesh position={[0, h / 2, d / 2 + 0.001]}>
+                <planeGeometry args={[w * 0.9, h * 0.9]} />
+                <meshPhysicalMaterial color="#f0f0f0" metalness={1} roughness={0} />
+            </mesh>
+        </group>
+    );
+};
+
+const FloorMirror = ({ w, h, d, matProps }) => {
+    return (
+        <group>
+            {/* Stand/Frame */}
+            <mesh position={[0, h / 2, 0]} castShadow rotation={[Math.PI * 0.05, 0, 0]}>
+                <boxGeometry args={[w, h, d]} />
+                <meshPhysicalMaterial {...getMaterialProps('wood', '#8B4513')} />
+                {/* Mirror Surface inside frame (attached as a child to match rotation) */}
+                <mesh position={[0, 0, d / 2 + 0.002]}>
+                    <planeGeometry args={[w * 0.85, h * 0.9]} />
+                    <meshPhysicalMaterial color="#f0f0f0" metalness={1} roughness={0} />
+                </mesh>
+            </mesh>
+        </group>
+    );
+};
+
+const TableVase = ({ w, h, matProps }) => {
+    return (
+        <group>
+            <mesh position={[0, h / 2, 0]} castShadow>
+                {/* A capsule gives a nice rounded vase shape */}
+                <capsuleGeometry args={[w * 0.4, h - w * 0.8, 24, 24]} />
+                <meshPhysicalMaterial {...getMaterialProps('marble', matProps.color)} />
             </mesh>
         </group>
     );
@@ -691,6 +812,13 @@ const FurnitureModel = ({ item }) => {
     if (name.includes('tv unit') || name.includes('tv stand')) return <TVUnit w={w} h={h} d={d} matProps={matProps} />;
     if (name.includes('cabinet')) return <Cabinet w={w} h={h} d={d} matProps={matProps} />;
     if (name.includes('rug')) return <AreaRug w={w} d={d} matProps={matProps} />;
+    if (name.includes('large floor plant')) return <LargeFloorPlant w={w} h={h} matProps={matProps} />;
+    if (name.includes('desk plant')) return <DeskPlant w={w} h={h} matProps={matProps} />;
+    if (name.includes('cactus')) return <CactusTree w={w} h={h} matProps={matProps} />;
+    if (name.includes('painting')) return <WallPainting w={w} h={h} d={d} matProps={matProps} />;
+    if (name.includes('wall mirror')) return <WallMirror w={w} h={h} d={d} matProps={matProps} />;
+    if (name.includes('floor mirror')) return <FloorMirror w={w} h={h} d={d} matProps={matProps} />;
+    if (name.includes('vase')) return <TableVase w={w} h={h} matProps={matProps} />;
     if (name.includes('plant')) return <PlantPot w={w} h={h} matProps={matProps} />;
 
     // Fallback — basic box with material properties
