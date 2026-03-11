@@ -6,6 +6,7 @@ import FurnitureCatalog from '../components/FurnitureCatalog';
 import TransformPanel from '../components/TransformPanel';
 import RoomCanvas from '../canvas/RoomCanvas';
 import { createDesign, updateDesign, getDesignById } from '../services/api';
+import { LuPlus } from 'react-icons/lu';
 
 // ─── Generate unique ID ──────────────────────────────────────
 let _uid = 0;
@@ -111,6 +112,47 @@ const ProfileDropdown = ({ userInitial, user, logout, darkMode, textPrimary, tex
     );
 };
 
+// ─── Confirmation Modal ───────────────────────────────────────
+const ConfirmNewDesignModal = ({ darkMode, onSaveAndNew, onDiscardAndNew, onCancel }) => {
+    const bg = darkMode ? 'bg-[#2a2a2a]' : 'bg-white';
+    const text = darkMode ? 'text-white' : 'text-[#2d2a26]';
+    const subtext = darkMode ? 'text-gray-400' : 'text-[#9b9590]';
+
+    return (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm">
+            <div className={`w-full max-w-sm rounded-2xl shadow-2xl p-6 ${bg} animate-[fadeIn_0.2s_ease-in-out]`}>
+                <h3 className={`text-lg font-bold mb-2 ${text}`} style={{ fontFamily: "'Georgia', serif" }}>
+                    Create New Design
+                </h3>
+                <p className={`text-sm mb-5 ${subtext}`}>
+                    Do you want to save your current design before starting a new one?
+                </p>
+                <div className="space-y-2">
+                    <button
+                        onClick={onSaveAndNew}
+                        className="w-full py-2.5 rounded-lg bg-[#B87A4B] hover:bg-[#a56b3f] text-white font-semibold transition cursor-pointer text-sm"
+                    >
+                        Save & Create New
+                    </button>
+                    <button
+                        onClick={onDiscardAndNew}
+                        className="w-full py-2.5 rounded-lg bg-red-500/10 text-red-500 hover:bg-red-500/20 transition-colors cursor-pointer text-sm font-medium"
+                    >
+                        Discard & Create New
+                    </button>
+                    <button
+                        onClick={onCancel}
+                        className={`w-full py-2.5 rounded-lg border transition-colors cursor-pointer text-sm font-medium ${darkMode ? 'border-[#444] text-gray-400 hover:bg-[#333]' : 'border-[#d4cfc9] text-[#9b9590] hover:bg-[#f5f1eb]'
+                            }`}
+                    >
+                        Cancel
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+};
+
 // ═══════════════════════════════════════════════════════════════
 //  MAIN EDITOR COMPONENT
 // ═══════════════════════════════════════════════════════════════
@@ -128,7 +170,9 @@ const DesignEditor = () => {
     const [is3D, setIs3D] = useState(false);
     const [designName, setDesignName] = useState('Untitled Design');
     const [saving, setSaving] = useState(false);
+    const [saveSuccess, setSaveSuccess] = useState(false);
     const [savedDesignId, setSavedDesignId] = useState(designId || null);
+    const [showNewDesignConfirm, setShowNewDesignConfirm] = useState(false);
 
     // Undo / Redo stacks
     const [history, setHistory] = useState([]);
@@ -159,6 +203,7 @@ const DesignEditor = () => {
                         rotation: f.rotation || 0,
                         scale: f.scale || 1,
                         color: f.color || '#8B7355',
+                        material: f.material || 'wood',
                     }));
                     dispatch({ type: 'LOAD', payload: items });
                 } catch (err) {
@@ -218,6 +263,7 @@ const DesignEditor = () => {
                 rotation: 0,
                 scale: 1,
                 color: catalogItem.color,
+                material: 'wood',
             },
         });
     };
@@ -246,10 +292,16 @@ const DesignEditor = () => {
         setShowRoomConfig(false);
     };
 
+    // ─── Change room layout (keep furniture) ────────────────────
+    const handleChangeRoomLayout = () => {
+        setShowRoomConfig(true);
+    };
+
     // ─── Save design to MongoDB ─────────────────────────────────
     const handleSave = async () => {
         if (!roomData) return;
         setSaving(true);
+        setSaveSuccess(false);
         try {
             const payload = {
                 name: designName || 'Untitled Design',
@@ -263,11 +315,44 @@ const DesignEditor = () => {
                 const { data } = await createDesign(payload);
                 setSavedDesignId(data.design._id);
             }
+            setSaveSuccess(true);
+            setTimeout(() => setSaveSuccess(false), 3000);
         } catch (err) {
             console.error('Save failed:', err);
         } finally {
             setSaving(false);
         }
+    };
+
+    // ─── New design flow ────────────────────────────────────────
+    const handleNewDesignClick = () => {
+        if (roomData && furnitureItems.length > 0) {
+            setShowNewDesignConfirm(true);
+        } else {
+            startNewDesign();
+        }
+    };
+
+    const startNewDesign = () => {
+        setShowNewDesignConfirm(false);
+        setRoomData(null);
+        dispatch({ type: 'LOAD', payload: [] });
+        setSelectedId(null);
+        setDesignName('Untitled Design');
+        setSavedDesignId(null);
+        setHistory([]);
+        setFuture([]);
+        setSaveSuccess(false);
+        setShowRoomConfig(true);
+    };
+
+    const handleSaveAndNew = async () => {
+        await handleSave();
+        startNewDesign();
+    };
+
+    const handleDiscardAndNew = () => {
+        startNewDesign();
     };
 
     // ─── Theme classes ──────────────────────────────────────────
@@ -302,8 +387,20 @@ const DesignEditor = () => {
                         </h1>
                     </div>
 
-                    {/* Right — theme toggle + profile */}
+                    {/* Right — new design btn + theme toggle + profile */}
                     <div className="flex items-center gap-3">
+                        {/* Create New Design Button */}
+                        <button
+                            onClick={handleNewDesignClick}
+                            title="Create New Design"
+                            className={`w-10 h-10 rounded-full flex items-center justify-center border transition-all cursor-pointer ${darkMode
+                                    ? 'bg-[#333] border-[#444] hover:bg-[#3a3a3a] text-[#B87A4B]'
+                                    : 'bg-[#f5f1eb] border-[#e0dbd4] hover:bg-[#ede9e3] text-[#B87A4B]'
+                                }`}
+                        >
+                            <LuPlus className="w-5 h-5" />
+                        </button>
+
                         <button
                             onClick={() => setDarkMode(!darkMode)}
                             className={`w-10 h-10 rounded-full flex items-center justify-center border transition-all cursor-pointer ${darkMode
@@ -405,6 +502,7 @@ const DesignEditor = () => {
                                 onUpdateItemPosition={handleUpdateItemPosition}
                                 is3D={is3D}
                                 collisions={collisions}
+                                darkMode={darkMode}
                             />
                         ) : (
                             <div className="h-full flex items-center justify-center">
@@ -440,9 +538,11 @@ const DesignEditor = () => {
                     onUpdate={handleUpdateSelected}
                     onSave={handleSave}
                     saving={saving}
+                    saveSuccess={saveSuccess}
                     darkMode={darkMode}
                     designName={designName}
                     onNameChange={setDesignName}
+                    onChangeRoomLayout={handleChangeRoomLayout}
                 />
             </div>
 
@@ -455,6 +555,17 @@ const DesignEditor = () => {
                         else setShowRoomConfig(false);
                     }}
                     darkMode={darkMode}
+                    initialData={roomData}
+                />
+            )}
+
+            {/* New Design Confirmation Modal */}
+            {showNewDesignConfirm && (
+                <ConfirmNewDesignModal
+                    darkMode={darkMode}
+                    onSaveAndNew={handleSaveAndNew}
+                    onDiscardAndNew={handleDiscardAndNew}
+                    onCancel={() => setShowNewDesignConfirm(false)}
                 />
             )}
         </div>

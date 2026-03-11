@@ -3,6 +3,78 @@ import { Canvas } from '@react-three/fiber';
 import { OrbitControls, OrthographicCamera, PerspectiveCamera, Grid } from '@react-three/drei';
 import * as THREE from 'three';
 
+// ─── Build a THREE.Shape for the room floor ─────────────────
+const buildRoomShape = (roomData) => {
+    const { length, width, shape } = roomData;
+    const s = new THREE.Shape();
+
+    switch (shape) {
+        case 'l-shape': {
+            // L-shape: full rectangle with a rectangular cutout at top-right
+            const cutW = roomData.lCutWidth || length * 0.4;
+            const cutH = roomData.lCutDepth || width * 0.4;
+            s.moveTo(-length / 2, -width / 2);
+            s.lineTo(length / 2, -width / 2);
+            s.lineTo(length / 2, width / 2 - cutH);
+            s.lineTo(length / 2 - cutW, width / 2 - cutH);
+            s.lineTo(length / 2 - cutW, width / 2);
+            s.lineTo(-length / 2, width / 2);
+            s.closePath();
+            break;
+        }
+        case 't-shape': {
+            // T-shape: wide top bar + narrow center stem
+            const barLen = roomData.tBarLength || length;
+            const barW = roomData.tBarWidth || width * 0.3;
+            const stemLen = roomData.tStemLength || length * 0.4;
+            const stemW = roomData.tStemWidth || width * 0.7;
+            const totalH = barW + stemW;
+            s.moveTo(-barLen / 2, totalH / 2);
+            s.lineTo(barLen / 2, totalH / 2);
+            s.lineTo(barLen / 2, totalH / 2 - barW);
+            s.lineTo(stemLen / 2, totalH / 2 - barW);
+            s.lineTo(stemLen / 2, -totalH / 2);
+            s.lineTo(-stemLen / 2, -totalH / 2);
+            s.lineTo(-stemLen / 2, totalH / 2 - barW);
+            s.lineTo(-barLen / 2, totalH / 2 - barW);
+            s.closePath();
+            break;
+        }
+        case 'square': {
+            const side = Math.min(length, width);
+            s.moveTo(-side / 2, -side / 2);
+            s.lineTo(side / 2, -side / 2);
+            s.lineTo(side / 2, side / 2);
+            s.lineTo(-side / 2, side / 2);
+            s.closePath();
+            break;
+        }
+        case 'rectangle':
+        default: {
+            s.moveTo(-length / 2, -width / 2);
+            s.lineTo(length / 2, -width / 2);
+            s.lineTo(length / 2, width / 2);
+            s.lineTo(-length / 2, width / 2);
+            s.closePath();
+            break;
+        }
+    }
+
+    return s;
+};
+
+// ─── Get wall segments (pairs of [start, end] points) ────────
+const getWallSegments = (roomShape) => {
+    const pts = roomShape.getPoints();
+    const segments = [];
+    for (let i = 0; i < pts.length; i++) {
+        const a = pts[i];
+        const b = pts[(i + 1) % pts.length];
+        segments.push([a, b]);
+    }
+    return segments;
+};
+
 // ─── Single furniture mesh ───────────────────────────────────
 const FurnitureMesh = ({ item, isSelected, onClick, onPointerDown, colliding }) => {
     const meshRef = useRef();
@@ -53,44 +125,57 @@ const FurnitureMesh = ({ item, isSelected, onClick, onPointerDown, colliding }) 
     );
 };
 
-// ─── Room floor + walls ──────────────────────────────────────
+// ─── Room floor + walls (supports all shapes) ────────────────
 const Room = ({ roomData, is3D }) => {
-    const { length, width, height, wallColor, floorColor } = roomData;
+    const { height, wallColor, floorColor } = roomData;
+
+    const roomShape = useMemo(() => buildRoomShape(roomData), [roomData]);
+    const floorGeometry = useMemo(() => new THREE.ShapeGeometry(roomShape), [roomShape]);
+    const edgesGeometry = useMemo(() => new THREE.EdgesGeometry(floorGeometry), [floorGeometry]);
+    const wallSegments = useMemo(() => getWallSegments(roomShape), [roomShape]);
 
     return (
         <group>
-            {/* Floor */}
+            {/* Floor — ShapeGeometry lies in XY, rotate to XZ plane */}
             <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
-                <planeGeometry args={[length, width]} />
+                <primitive attach="geometry" object={floorGeometry} />
                 <meshStandardMaterial color={floorColor} side={THREE.DoubleSide} />
             </mesh>
 
             {/* Floor border / outline */}
             <lineSegments position={[0, 0.01, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-                <edgesGeometry args={[new THREE.PlaneGeometry(length, width)]} />
+                <primitive attach="geometry" object={edgesGeometry} />
                 <lineBasicMaterial color="#888888" />
             </lineSegments>
 
-            {/* Walls (only in 3D mode) */}
-            {is3D && (
-                <>
-                    {/* Back wall */}
-                    <mesh position={[0, height / 2, -width / 2]}>
-                        <planeGeometry args={[length, height]} />
-                        <meshStandardMaterial color={wallColor} side={THREE.DoubleSide} transparent opacity={0.5} />
+            {/* Walls (only in 3D mode) — one wall plane per segment */}
+            {is3D && wallSegments.map((seg, i) => {
+                const [a, b] = seg;
+                // Shape points are in XY; we map X→X, Y→Z for the 3D scene
+                const ax = a.x, az = -a.y;
+                const bx = b.x, bz = -b.y;
+
+                const cx = (ax + bx) / 2;
+                const cz = (az + bz) / 2;
+                const segLength = Math.sqrt((bx - ax) ** 2 + (bz - az) ** 2);
+                const angle = Math.atan2(bz - az, bx - ax);
+
+                return (
+                    <mesh
+                        key={i}
+                        position={[cx, height / 2, cz]}
+                        rotation={[0, -angle, 0]}
+                    >
+                        <planeGeometry args={[segLength, height]} />
+                        <meshStandardMaterial
+                            color={wallColor}
+                            side={THREE.DoubleSide}
+                            transparent
+                            opacity={0.45}
+                        />
                     </mesh>
-                    {/* Left wall */}
-                    <mesh position={[-length / 2, height / 2, 0]} rotation={[0, Math.PI / 2, 0]}>
-                        <planeGeometry args={[width, height]} />
-                        <meshStandardMaterial color={wallColor} side={THREE.DoubleSide} transparent opacity={0.5} />
-                    </mesh>
-                    {/* Right wall */}
-                    <mesh position={[length / 2, height / 2, 0]} rotation={[0, -Math.PI / 2, 0]}>
-                        <planeGeometry args={[width, height]} />
-                        <meshStandardMaterial color={wallColor} side={THREE.DoubleSide} transparent opacity={0.3} />
-                    </mesh>
-                </>
-            )}
+                );
+            })}
         </group>
     );
 };
@@ -122,7 +207,7 @@ const DragPlane = ({ onDrag, onDragEnd, isDragging }) => {
 };
 
 // ─── Main Canvas Component ───────────────────────────────────
-const RoomCanvas = ({ roomData, furnitureItems, selectedId, onSelectItem, onUpdateItemPosition, is3D, collisions }) => {
+const RoomCanvas = ({ roomData, furnitureItems, selectedId, onSelectItem, onUpdateItemPosition, is3D, collisions, darkMode }) => {
     const [isDragging, setIsDragging] = useState(false);
     const [dragId, setDragId] = useState(null);
 
@@ -143,19 +228,21 @@ const RoomCanvas = ({ roomData, furnitureItems, selectedId, onSelectItem, onUpda
     };
 
     const cameraDistance = Math.max(roomData.length, roomData.width) * 1.2;
+    const zoomLevel = Math.min(50, 500 / Math.max(roomData.length, roomData.width));
 
     return (
         <Canvas
             shadows
             onPointerMissed={() => onSelectItem(null)}
-            style={{ background: is3D ? '#1a1a1a' : '#111111' }}
+            style={{ background: is3D ? (darkMode ? '#1a1a1a' : '#d9d5cf') : (darkMode ? '#111111' : '#e8e4de') }}
         >
             {/* 2D camera (top-down orthographic) */}
             {!is3D && (
                 <OrthographicCamera
                     makeDefault
                     position={[0, 20, 0]}
-                    zoom={40}
+                    rotation={[-Math.PI / 2, 0, 0]}
+                    zoom={zoomLevel}
                     near={0.1}
                     far={100}
                 />
@@ -173,8 +260,8 @@ const RoomCanvas = ({ roomData, furnitureItems, selectedId, onSelectItem, onUpda
             {is3D && <OrbitControls makeDefault enablePan target={[0, 0, 0]} />}
 
             {/* Lighting */}
-            <ambientLight intensity={0.5} />
-            <directionalLight position={[5, 10, 5]} intensity={0.8} castShadow />
+            <ambientLight intensity={darkMode ? 0.5 : 0.7} />
+            <directionalLight position={[5, 10, 5]} intensity={darkMode ? 0.8 : 1.0} castShadow />
             <directionalLight position={[-5, 5, -5]} intensity={0.3} />
 
             {/* Room */}
@@ -186,7 +273,7 @@ const RoomCanvas = ({ roomData, furnitureItems, selectedId, onSelectItem, onUpda
                     position={[0, 0.005, 0]}
                     args={[roomData.length, roomData.width]}
                     cellSize={1}
-                    cellColor="#333"
+                    cellColor={darkMode ? '#333' : '#bbb'}
                     sectionSize={0}
                     infiniteGrid={false}
                     fadeDistance={50}
