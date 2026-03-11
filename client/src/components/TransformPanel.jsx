@@ -2,14 +2,39 @@ import { getItemIcon } from '../utils/furnitureIcons';
 import { LuSave, LuTrash2, LuLayoutGrid } from 'react-icons/lu';
 
 const MATERIALS = [
-    { name: 'Wood', value: 'wood', color: '#8B6914' },
-    { name: 'Metal', value: 'metal', color: '#71797E' },
-    { name: 'Fabric', value: 'fabric', color: '#6B5B95' },
-    { name: 'Leather', value: 'leather', color: '#654321' },
-    { name: 'Glass', value: 'glass', color: '#A8D8EA' },
-    { name: 'Marble', value: 'marble', color: '#E8E8E8' },
-    { name: 'Plastic', value: 'plastic', color: '#FF6F61' },
-    { name: 'Concrete', value: 'concrete', color: '#9E9E9E' },
+    {
+        name: 'Wood', value: 'wood',
+        bg: 'linear-gradient(135deg, #8B6914 0%, #A0784C 25%, #6B4F12 50%, #9C7A3C 75%, #7A5B1E 100%)',
+    },
+    {
+        name: 'Metal', value: 'metal',
+        bg: 'linear-gradient(135deg, #9CA3AF 0%, #D1D5DB 30%, #6B7280 50%, #CBD5E1 70%, #71797E 100%)',
+    },
+    {
+        name: 'Fabric', value: 'fabric',
+        bg: 'linear-gradient(135deg, #6B5B95 0%, #7E6DAE 30%, #5A4C82 60%, #8374B0 100%)',
+        extra: 'background-size: 4px 4px',
+    },
+    {
+        name: 'Leather', value: 'leather',
+        bg: 'linear-gradient(135deg, #654321 0%, #7B5733 30%, #4E3419 55%, #6E4A28 80%, #593B1F 100%)',
+    },
+    {
+        name: 'Glass', value: 'glass',
+        bg: 'linear-gradient(135deg, rgba(168,216,234,0.6) 0%, rgba(255,255,255,0.8) 30%, rgba(168,216,234,0.4) 60%, rgba(240,248,255,0.7) 100%)',
+    },
+    {
+        name: 'Marble', value: 'marble',
+        bg: 'linear-gradient(135deg, #F5F5F5 0%, #E0E0E0 20%, #F8F8F8 40%, #D0D0D0 55%, #F0F0F0 70%, #E8E8E8 100%)',
+    },
+    {
+        name: 'Plastic', value: 'plastic',
+        bg: 'linear-gradient(135deg, #FF6F61 0%, #FF8A7D 40%, #E55A4F 70%, #FF7B6E 100%)',
+    },
+    {
+        name: 'Concrete', value: 'concrete',
+        bg: 'linear-gradient(135deg, #9E9E9E 0%, #ABABAB 25%, #8A8A8A 50%, #B0B0B0 75%, #929292 100%)',
+    },
 ];
 
 const TransformPanel = ({ selectedItem, onUpdate, onSave, saving, saveSuccess, darkMode, designName, onNameChange, onChangeRoomLayout }) => {
@@ -142,7 +167,7 @@ const TransformPanel = ({ selectedItem, onUpdate, onSave, saving, saveSuccess, d
                                     return (
                                         <button
                                             key={m.value}
-                                            onClick={() => onUpdate({ material: m.value, color: m.color })}
+                                            onClick={() => onUpdate({ material: m.value })}
                                             title={m.name}
                                             className={`flex flex-col items-center gap-1 py-2 px-1 rounded-lg text-xs transition cursor-pointer ${isActive
                                                     ? 'bg-[#B87A4B]/15 text-[#B87A4B] ring-1 ring-[#B87A4B]'
@@ -152,8 +177,8 @@ const TransformPanel = ({ selectedItem, onUpdate, onSave, saving, saveSuccess, d
                                                 }`}
                                         >
                                             <div
-                                                className="w-5 h-5 rounded-full border border-gray-300"
-                                                style={{ backgroundColor: m.color }}
+                                                className="w-7 h-7 rounded-md border border-gray-300/50 shadow-sm"
+                                                style={{ background: m.bg }}
                                             />
                                             <span className="truncate w-full text-center" style={{ fontSize: '10px' }}>{m.name}</span>
                                         </button>
