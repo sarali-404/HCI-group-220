@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 // ─── Dummy design data ───────────────────────────────────────
@@ -99,6 +100,7 @@ const ProfileDropdown = ({ userInitial, user, logout, darkMode, textPrimary, tex
 
 const Dashboard = () => {
     const { user, logout } = useAuth();
+    const navigate = useNavigate();
     const [searchQuery, setSearchQuery] = useState('');
     const [darkMode, setDarkMode] = useState(false);
 
@@ -205,9 +207,7 @@ const Dashboard = () => {
 
                         {/* New Design */}
                         <button
-                            onClick={() => {
-                                /* TODO: navigate to new design */
-                            }}
+                            onClick={() => navigate('/editor')}
                             className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#B87A4B] hover:bg-[#a56b3f] active:bg-[#9a6540] text-white text-sm font-semibold transition-all cursor-pointer shadow-sm whitespace-nowrap"
                         >
                             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -250,6 +250,7 @@ const Dashboard = () => {
                                     <div className="flex items-center gap-1.5">
                                         {/* Edit */}
                                         <button
+                                            onClick={() => navigate(`/editor/${design.id}`)}
                                             className={`w-9 h-9 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${darkMode
                                                 ? 'hover:bg-[#333] text-gray-400 hover:text-white'
                                                 : 'hover:bg-[#f5f1eb] text-[#b0a89e] hover:text-[#2d2a26]'

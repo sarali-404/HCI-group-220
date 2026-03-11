@@ -16,7 +16,11 @@ app.use(express.json());
 
 // ─── API Routes ──────────────────────────────────────────────
 import authRoutes from './routes/authRoutes.js';
+import furnitureRoutes from './routes/furnitureRoutes.js';
+import designRoutes from './routes/designRoutes.js';
 app.use('/api/auth', authRoutes);
+app.use('/api/furniture', furnitureRoutes);
+app.use('/api/designs', designRoutes);
 
 app.get('/', (_req, res) => {
   res.json({ message: 'RoomPlanner Pro API is running 🚀' });
