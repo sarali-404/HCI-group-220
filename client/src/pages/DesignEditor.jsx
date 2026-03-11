@@ -238,6 +238,9 @@ const DesignEditor = () => {
     const [furnitureItems, dispatch] = useReducer(furnitureReducer, []);
     const [selectedId, setSelectedId] = useState(null);
     const [is3D, setIs3D] = useState(false);
+    // Walk mode state: 'idle' while not in walk mode
+    const [viewMode, setViewMode] = useState('2d'); // '2d' | '3d' | 'walk'
+    const [showWalkHud, setShowWalkHud] = useState(false);
     const [designName, setDesignName] = useState('Untitled Design');
     const [saving, setSaving] = useState(false);
     const [saveSuccess, setSaveSuccess] = useState(false);
@@ -479,6 +482,24 @@ const DesignEditor = () => {
         }
     };
 
+    // ─── View mode helpers ────────────────────────────────
+    const switchViewMode = (mode) => {
+        setViewMode(mode);
+        setIs3D(mode !== '2d');
+        if (mode === 'walk') {
+            setShowWalkHud(true);
+            setSelectedId(null);
+        } else {
+            setShowWalkHud(false);
+        }
+    };
+
+    const handleExitWalk = useCallback(() => {
+        setViewMode('3d');
+        setIs3D(true);
+        setShowWalkHud(false);
+    }, []);
+
     // ─── Theme classes ──────────────────────────────────────────
     const navBg = darkMode ? 'bg-[#222222] border-[#333]' : 'bg-white border-[#e8e2da]';
     const textPrimary = darkMode ? 'text-white' : 'text-[#2d2a26]';
@@ -571,13 +592,15 @@ const DesignEditor = () => {
 
             {/* ─── Main Editor Area ──────────────────────────────── */}
             <div className="flex-1 flex overflow-hidden">
-                {/* Left — Furniture Catalog */}
-                <FurnitureCatalog onAddFurniture={handleAddFurniture} darkMode={darkMode} />
+                {/* Left — Furniture Catalog (hidden in walk mode) */}
+                {viewMode !== 'walk' && (
+                    <FurnitureCatalog onAddFurniture={handleAddFurniture} darkMode={darkMode} />
+                )}
 
                 {/* Center — Canvas + Toolbar */}
                 <div className="flex-1 flex flex-col relative">
                     {/* Toolbar */}
-                    <div className={`flex items-center justify-center gap-4 px-4 py-2 border-b ${toolbarBg}`}>
+                    <div className={`flex items-center justify-center gap-4 px-4 py-2 border-b ${toolbarBg} ${viewMode === 'walk' ? 'hidden' : ''}`}>
                         {/* Undo */}
                         <button
                             onClick={undo}
@@ -603,29 +626,48 @@ const DesignEditor = () => {
                             </svg>
                         </button>
 
-                        {/* 2D / 3D Toggle */}
+                        {/* 2D / 3D / Walk Toggle */}
                         <div className={`flex rounded-lg border overflow-hidden ${darkMode ? 'border-[#444]' : 'border-[#d4cfc9]'}`}>
                             <button
-                                onClick={() => setIs3D(false)}
-                                className={`px-4 py-1.5 text-sm font-medium transition cursor-pointer ${!is3D
+                                onClick={() => switchViewMode('2d')}
+                                className={`px-4 py-1.5 text-sm font-medium transition cursor-pointer ${
+                                    viewMode === '2d'
                                         ? 'bg-[#B87A4B] text-white'
                                         : darkMode
                                             ? 'bg-[#333] text-gray-400 hover:text-white'
                                             : 'bg-white text-[#9b9590] hover:text-[#2d2a26]'
-                                    }`}
+                                }`}
                             >
                                 2D View
                             </button>
                             <button
-                                onClick={() => setIs3D(true)}
-                                className={`px-4 py-1.5 text-sm font-medium transition cursor-pointer ${is3D
+                                onClick={() => switchViewMode('3d')}
+                                className={`px-4 py-1.5 text-sm font-medium transition cursor-pointer ${
+                                    viewMode === '3d'
                                         ? 'bg-[#B87A4B] text-white'
                                         : darkMode
                                             ? 'bg-[#333] text-gray-400 hover:text-white'
                                             : 'bg-white text-[#9b9590] hover:text-[#2d2a26]'
-                                    }`}
+                                }`}
                             >
                                 3D View
+                            </button>
+                            <button
+                                onClick={() => switchViewMode('walk')}
+                                title="First-person walkthrough"
+                                className={`px-4 py-1.5 text-sm font-medium transition cursor-pointer flex items-center gap-1.5 ${
+                                    viewMode === 'walk'
+                                        ? 'bg-[#B87A4B] text-white'
+                                        : darkMode
+                                            ? 'bg-[#333] text-gray-400 hover:text-white'
+                                            : 'bg-white text-[#9b9590] hover:text-[#2d2a26]'
+                                }`}
+                            >
+                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                    <circle cx="12" cy="4" r="2" />
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l3 8h3M11 7l-3 8H5m6-8v6l-2 5m2-5l2 5" />
+                                </svg>
+                                Walk
                             </button>
                         </div>
                     </div>
@@ -640,9 +682,10 @@ const DesignEditor = () => {
                                 selectedId={selectedId}
                                 onSelectItem={setSelectedId}
                                 onUpdateItemPosition={handleUpdateItemPosition}
-                                is3D={is3D}
+                                viewMode={viewMode}
                                 collisions={collisions}
                                 darkMode={darkMode}
+                                onExitWalk={handleExitWalk}
                             />
                         ) : (
                             <div className="h-full flex items-center justify-center">
@@ -661,8 +704,8 @@ const DesignEditor = () => {
                         )}
                     </div>
 
-                    {/* Collision warning banner */}
-                    {collisions.size > 0 && (
+                    {/* Collision warning banner (hidden in walk mode) */}
+                    {viewMode !== 'walk' && collisions.size > 0 && (
                         <div className="absolute bottom-4 left-1/2 -translate-x-1/2 px-4 py-2 rounded-lg bg-red-500/90 text-white text-sm font-medium animate-[fadeIn_0.3s_ease-in-out] flex items-center gap-2">
                             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z" />
@@ -670,10 +713,44 @@ const DesignEditor = () => {
                             Collision Warning: Furniture items are overlapping!
                         </div>
                     )}
+
+                    {/* ── Walk Mode HUD Overlay ─────────────────────── */}
+                    {viewMode === 'walk' && showWalkHud && (
+                        <>
+                            {/* Crosshair */}
+                            <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
+                                <div className="w-1.5 h-1.5 rounded-full bg-white/70 ring-1 ring-black/30" />
+                            </div>
+
+                            {/* Controls hint — bottom centre */}
+                            <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 pointer-events-none">
+                                <div className="px-5 py-3 rounded-xl bg-black/60 backdrop-blur-sm text-white text-sm font-medium flex items-center gap-3 animate-[fadeIn_0.3s_ease-in-out]">
+                                    <span className="flex items-center gap-1">
+                                        <kbd className="px-1.5 py-0.5 rounded bg-white/20 text-xs">W</kbd>
+                                        <kbd className="px-1.5 py-0.5 rounded bg-white/20 text-xs">A</kbd>
+                                        <kbd className="px-1.5 py-0.5 rounded bg-white/20 text-xs">S</kbd>
+                                        <kbd className="px-1.5 py-0.5 rounded bg-white/20 text-xs">D</kbd>
+                                        <span className="ml-1">Move</span>
+                                    </span>
+                                    <span className="text-white/40">|</span>
+                                    <span>Mouse — Look around</span>
+                                    <span className="text-white/40">|</span>
+                                    <span>
+                                        <kbd className="px-1.5 py-0.5 rounded bg-white/20 text-xs">Shift</kbd> Sprint
+                                    </span>
+                                    <span className="text-white/40">|</span>
+                                    <span>
+                                        <kbd className="px-1.5 py-0.5 rounded bg-white/20 text-xs">Esc</kbd> Exit
+                                    </span>
+                                </div>
+                            </div>
+                        </>
+                    )}
                 </div>
 
-                {/* Right — Transform Panel */}
-                <TransformPanel
+                {/* Right — Transform Panel (hidden in walk mode) */}
+                {viewMode !== 'walk' && (
+                    <TransformPanel
                     selectedItem={selectedItem}
                     onUpdate={handleUpdateSelected}
                     onSave={handleSave}
@@ -684,6 +761,7 @@ const DesignEditor = () => {
                     onNameChange={setDesignName}
                     onChangeRoomLayout={handleChangeRoomLayout}
                 />
+                )}
             </div>
 
             {/* Room Config Modal */}

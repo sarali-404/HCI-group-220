@@ -92,3 +92,50 @@ export const getNearestPointOnSegment = (p, p1, p2) => {
     nearest.angle = Math.atan2(dy, dx);
     return nearest;
 };
+
+/**
+ * Tests whether a point (in 3D scene coords: x, z) lies inside the room polygon.
+ * Uses ray-casting (even-odd rule) on the 2D shape.
+ *
+ * Note: buildRoomShape creates shapes in XY where X→scene-X and Y→scene-(-Z).
+ * So we map (sceneX, sceneZ) → shapePoint (sceneX, -sceneZ) before testing.
+ *
+ * @param {number} sceneX  – 3D scene X coordinate
+ * @param {number} sceneZ  – 3D scene Z coordinate
+ * @param {object} roomData – room config object
+ * @param {number} [margin=0] – shrink the boundary inward by this amount (e.g. player radius)
+ * @returns {boolean}
+ */
+export const isPointInsideRoom = (sceneX, sceneZ, roomData, margin = 0) => {
+    const shape = buildRoomShape(roomData);
+    const pts = shape.getPoints();
+
+    // Convert scene coords to shape space
+    const px = sceneX;
+    const py = -sceneZ;
+
+    // Ray-casting algorithm (even-odd)
+    let inside = false;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+        const xi = pts[i].x, yi = pts[i].y;
+        const xj = pts[j].x, yj = pts[j].y;
+
+        const intersect =
+            yi > py !== yj > py &&
+            px < ((xj - xi) * (py - yi)) / (yj - yi) + xi;
+        if (intersect) inside = !inside;
+    }
+
+    if (!inside) return false;
+
+    // If margin > 0, also check distance to nearest wall
+    if (margin > 0) {
+        const segments = getWallSegments(shape);
+        for (const [a, b] of segments) {
+            const nearest = getNearestPointOnSegment({ x: px, y: py }, a, b);
+            if (nearest.distance < margin) return false;
+        }
+    }
+
+    return true;
+};

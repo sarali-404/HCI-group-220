@@ -3,12 +3,13 @@ import { Canvas, useThree } from '@react-three/fiber';
 import { OrbitControls, OrthographicCamera, PerspectiveCamera, Grid } from '@react-three/drei';
 import * as THREE from 'three';
 import FurnitureModel from './FurnitureModels';
+import FirstPersonControls from './FirstPersonControls';
 import { buildRoomShape, getWallSegments } from '../utils/roomUtils';
 
 // Wall segments are now imported from roomUtils
 
 // ─── Single furniture mesh ───────────────────────────────────
-const FurnitureMesh = ({ item, isSelected, onClick, onPointerDown, colliding, is3D }) => {
+const FurnitureMesh = ({ item, isSelected, onClick, onPointerDown, colliding, is3D, isWalkMode }) => {
     const w = item.width * item.scale;
     const h = item.height * item.scale;
     const d = item.depth * item.scale;
@@ -25,11 +26,11 @@ const FurnitureMesh = ({ item, isSelected, onClick, onPointerDown, colliding, is
             position={[item.position.x, item.position.y ?? 0, item.position.z]}
             rotation={[0, (item.rotation * Math.PI) / 180, 0]}
         >
-            {/* Interactive hit area (invisible) */}
+            {/* Interactive hit area (invisible) — disabled in walk mode */}
             <mesh
                 position={[0, h / 2, 0]}
-                onClick={(e) => { e.stopPropagation(); onClick(); }}
-                onPointerDown={(e) => { e.stopPropagation(); onPointerDown(e); }}
+                onClick={isWalkMode ? undefined : (e) => { e.stopPropagation(); onClick(); }}
+                onPointerDown={isWalkMode ? undefined : (e) => { e.stopPropagation(); onPointerDown(e); }}
             >
                 <boxGeometry args={[w, h, d]} />
                 <meshBasicMaterial visible={false} />
@@ -99,7 +100,7 @@ const FurnitureMesh = ({ item, isSelected, onClick, onPointerDown, colliding, is
 };
 
 // ─── Room floor + walls (supports all shapes) ────────────────
-const Room = ({ roomData, is3D }) => {
+const Room = ({ roomData, is3D, isWalkMode }) => {
     const { height, wallColor, floorColor } = roomData;
 
     const roomShape = useMemo(() => buildRoomShape(roomData), [roomData]);
@@ -144,11 +145,19 @@ const Room = ({ roomData, is3D }) => {
                             color={wallColor}
                             side={THREE.DoubleSide}
                             transparent
-                            opacity={0.45}
+                            opacity={isWalkMode ? 0.95 : 0.45}
                         />
                     </mesh>
                 );
             })}
+
+            {/* Ceiling (only in walk mode for enclosed feel) */}
+            {isWalkMode && (
+                <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, height, 0]}>
+                    <primitive attach="geometry" object={floorGeometry} />
+                    <meshStandardMaterial color={wallColor} side={THREE.DoubleSide} transparent opacity={0.3} />
+                </mesh>
+            )}
         </group>
     );
 };
@@ -189,11 +198,15 @@ const CanvasCaptureHelper = ({ captureRef }) => {
 };
 
 // ─── Main Canvas Component ───────────────────────────────────
-const RoomCanvas = forwardRef(({ roomData, furnitureItems, selectedId, onSelectItem, onUpdateItemPosition, is3D, collisions, darkMode }, ref) => {
+const RoomCanvas = forwardRef(({ roomData, furnitureItems, selectedId, onSelectItem, onUpdateItemPosition, viewMode, collisions, darkMode, onExitWalk }, ref) => {
+    const is3D = viewMode !== '2d';
+    const isWalkMode = viewMode === 'walk';
+
     const [isDragging, setIsDragging] = useState(false);
     const [dragId, setDragId] = useState(null);
 
     const handlePointerDown = (e, itemId) => {
+        if (isWalkMode) return; // No dragging in walk mode
         setIsDragging(true);
         setDragId(itemId);
         onSelectItem(itemId);
@@ -216,7 +229,7 @@ const RoomCanvas = forwardRef(({ roomData, furnitureItems, selectedId, onSelectI
         <Canvas
             shadows
             gl={{ preserveDrawingBuffer: true }}
-            onPointerMissed={() => onSelectItem(null)}
+            onPointerMissed={isWalkMode ? undefined : () => onSelectItem(null)}
             style={{ background: is3D ? (darkMode ? '#1a1a1a' : '#d9d5cf') : (darkMode ? '#111111' : '#e8e4de') }}
         >
             <CanvasCaptureHelper captureRef={ref} />
@@ -232,8 +245,8 @@ const RoomCanvas = forwardRef(({ roomData, furnitureItems, selectedId, onSelectI
                 />
             )}
 
-            {/* 3D camera (perspective, angled) */}
-            {is3D && (
+            {/* 3D camera (perspective, angled) — orbit mode only */}
+            {is3D && !isWalkMode && (
                 <PerspectiveCamera
                     makeDefault
                     position={[cameraDistance, cameraDistance * 0.8, cameraDistance]}
@@ -241,15 +254,33 @@ const RoomCanvas = forwardRef(({ roomData, furnitureItems, selectedId, onSelectI
                 />
             )}
 
-            {is3D && <OrbitControls makeDefault enablePan target={[0, 0, 0]} />}
+            {/* Walk mode camera — spawns at room centre, eye height */}
+            {isWalkMode && (
+                <PerspectiveCamera
+                    makeDefault
+                    position={[0, 1.6, 0]}
+                    fov={75}
+                />
+            )}
 
-            {/* Lighting */}
-            <ambientLight intensity={darkMode ? 0.5 : 0.7} />
-            <directionalLight position={[5, 10, 5]} intensity={darkMode ? 0.8 : 1.0} castShadow />
-            <directionalLight position={[-5, 5, -5]} intensity={0.3} />
+            {is3D && !isWalkMode && <OrbitControls makeDefault enablePan target={[0, 0, 0]} />}
+
+            {/* First-person controls (walk mode only) */}
+            {isWalkMode && (
+                <FirstPersonControls
+                    roomData={roomData}
+                    furnitureItems={furnitureItems}
+                    onExit={onExitWalk}
+                />
+            )}
+
+            {/* Lighting — boosted in walk mode for better interior visibility */}
+            <ambientLight intensity={isWalkMode ? 0.8 : darkMode ? 0.5 : 0.7} />
+            <directionalLight position={[5, 10, 5]} intensity={isWalkMode ? 1.2 : darkMode ? 0.8 : 1.0} castShadow />
+            <directionalLight position={[-5, 5, -5]} intensity={isWalkMode ? 0.5 : 0.3} />
 
             {/* Room */}
-            <Room roomData={roomData} is3D={is3D} />
+            <Room roomData={roomData} is3D={is3D} isWalkMode={isWalkMode} />
 
             {/* Grid (2D mode only) */}
             {!is3D && (
@@ -269,20 +300,23 @@ const RoomCanvas = forwardRef(({ roomData, furnitureItems, selectedId, onSelectI
                 <FurnitureMesh
                     key={item.id}
                     item={item}
-                    isSelected={selectedId === item.id}
-                    colliding={collisions.has(item.id)}
+                    isSelected={!isWalkMode && selectedId === item.id}
+                    colliding={!isWalkMode && collisions.has(item.id)}
                     is3D={is3D}
+                    isWalkMode={isWalkMode}
                     onClick={() => onSelectItem(item.id)}
                     onPointerDown={(e) => handlePointerDown(e, item.id)}
                 />
             ))}
 
-            {/* Invisible drag plane */}
-            <DragPlane
-                isDragging={isDragging}
-                onDrag={handleDrag}
-                onDragEnd={handleDragEnd}
-            />
+            {/* Invisible drag plane (disabled in walk mode) */}
+            {!isWalkMode && (
+                <DragPlane
+                    isDragging={isDragging}
+                    onDrag={handleDrag}
+                    onDragEnd={handleDragEnd}
+                />
+            )}
         </Canvas>
     );
 });
