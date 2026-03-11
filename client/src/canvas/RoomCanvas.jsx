@@ -2,6 +2,7 @@ import { useRef, useMemo, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls, OrthographicCamera, PerspectiveCamera, Grid } from '@react-three/drei';
 import * as THREE from 'three';
+import FurnitureModel from './FurnitureModels';
 
 // ─── Build a THREE.Shape for the room floor ─────────────────
 const buildRoomShape = (roomData) => {
@@ -77,46 +78,44 @@ const getWallSegments = (roomShape) => {
 
 // ─── Single furniture mesh ───────────────────────────────────
 const FurnitureMesh = ({ item, isSelected, onClick, onPointerDown, colliding }) => {
-    const meshRef = useRef();
-
     const w = item.width * item.scale;
     const h = item.height * item.scale;
     const d = item.depth * item.scale;
 
-    const geometry = useMemo(() => {
-        if (item.shape === 'cylinder') return new THREE.CylinderGeometry(w / 2, w / 2, h, 32);
-        if (item.shape === 'sphere') return new THREE.SphereGeometry(w / 2, 32, 32);
-        return new THREE.BoxGeometry(w, h, d);
-    }, [item.shape, w, h, d]);
-
     const color = colliding ? '#ff4444' : item.color;
+    const displayItem = colliding ? { ...item, color } : item;
+
+    // Bounding box for selection wireframe
+    const boundingGeo = useMemo(() => new THREE.BoxGeometry(w, h, d), [w, h, d]);
 
     return (
         <group
-            position={[item.position.x, h / 2, item.position.z]}
+            position={[item.position.x, 0, item.position.z]}
             rotation={[0, (item.rotation * Math.PI) / 180, 0]}
         >
+            {/* Interactive hit area (invisible) */}
             <mesh
-                ref={meshRef}
-                geometry={geometry}
+                position={[0, h / 2, 0]}
                 onClick={(e) => { e.stopPropagation(); onClick(); }}
                 onPointerDown={(e) => { e.stopPropagation(); onPointerDown(e); }}
             >
-                <meshStandardMaterial
-                    color={color}
-                    transparent={isSelected}
-                    opacity={isSelected ? 0.9 : 1}
-                />
+                <boxGeometry args={[w, h, d]} />
+                <meshBasicMaterial visible={false} />
             </mesh>
+
+            {/* Detailed 3D model */}
+            <FurnitureModel item={displayItem} />
+
             {/* Selection outline */}
             {isSelected && (
-                <mesh geometry={geometry}>
+                <mesh position={[0, h / 2, 0]}>
+                    <primitive attach="geometry" object={boundingGeo} />
                     <meshBasicMaterial color="#B87A4B" wireframe />
                 </mesh>
             )}
-            {/* Collision warning label */}
+            {/* Collision warning */}
             {colliding && (
-                <mesh position={[0, h / 2 + 0.3, 0]}>
+                <mesh position={[0, h + 0.3, 0]}>
                     <planeGeometry args={[2, 0.3]} />
                     <meshBasicMaterial color="#ff0000" transparent opacity={0.7} />
                 </mesh>
