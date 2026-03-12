@@ -797,6 +797,190 @@ const PlantPot = ({ w, h, matProps }) => {
     );
 };
 
+// ─── Bed models ──────────────────────────────────────────────
+const BedModel = ({ w, h, d, matProps }) => {
+    const frameH = h * 0.25;            // bed frame height
+    const legH = h * 0.12;             // short legs
+    const mattressH = h * 0.35;        // thick mattress
+    const headboardH = h * 0.55;       // headboard above frame
+    const headboardThick = 0.08;
+    const pillowW = w * 0.35;
+    const pillowH = 0.1;
+    const pillowD = 0.2;
+    const sheetDroop = 0.015;
+
+    const woodColor = darken(matProps.color, 60);
+    const mattressColor = matProps.color;
+    const pillowColor = lighten(matProps.color, 30);
+
+    return (
+        <group>
+            {/* ── Four legs ── */}
+            {[[-1,-1],[1,-1],[1,1],[-1,1]].map(([sx, sz], i) => (
+                <mesh key={`leg${i}`} position={[sx * (w/2 - 0.06), legH/2, sz * (d/2 - 0.06)]} castShadow>
+                    <boxGeometry args={[0.08, legH, 0.08]} />
+                    <meshPhysicalMaterial {...getMaterialProps('wood', woodColor)} />
+                </mesh>
+            ))}
+
+            {/* ── Side rails (long) ── */}
+            {[-1, 1].map((sx, i) => (
+                <mesh key={`rail${i}`} position={[sx * (w/2 - 0.03), legH + frameH/2, 0]} castShadow>
+                    <boxGeometry args={[0.06, frameH, d - 0.1]} />
+                    <meshPhysicalMaterial {...getMaterialProps('wood', woodColor)} />
+                </mesh>
+            ))}
+
+            {/* ── Cross slats ── */}
+            {Array.from({ length: 5 }).map((_, i) => {
+                const z = -d/2 + 0.15 + i * ((d - 0.3) / 4);
+                return (
+                    <mesh key={`slat${i}`} position={[0, legH + frameH * 0.3, z]} castShadow>
+                        <boxGeometry args={[w - 0.14, 0.03, 0.08]} />
+                        <meshPhysicalMaterial {...getMaterialProps('wood', lighten(woodColor, 15))} />
+                    </mesh>
+                );
+            })}
+
+            {/* ── Mattress ── */}
+            <mesh position={[0, legH + frameH + mattressH/2, 0.02]} castShadow>
+                <boxGeometry args={[w - 0.1, mattressH, d - 0.15]} />
+                <meshPhysicalMaterial {...getMaterialProps('fabric', mattressColor)} />
+            </mesh>
+
+            {/* ── Mattress top quilting line ── */}
+            <mesh position={[0, legH + frameH + mattressH + 0.005, 0.02]}>
+                <boxGeometry args={[w - 0.14, 0.01, d - 0.2]} />
+                <meshPhysicalMaterial {...getMaterialProps('fabric', lighten(mattressColor, 8))} />
+            </mesh>
+
+            {/* ── Bed sheet / duvet ── */}
+            <mesh position={[0, legH + frameH + mattressH + 0.03, d * 0.1]} castShadow>
+                <boxGeometry args={[w - 0.08, 0.05, d * 0.65]} />
+                <meshPhysicalMaterial {...getMaterialProps('fabric', lighten(mattressColor, 20))} />
+            </mesh>
+            {/* Sheet droop at foot */}
+            <mesh position={[0, legH + frameH + mattressH * 0.5, d/2 - 0.06]} castShadow>
+                <boxGeometry args={[w - 0.08, mattressH + 0.06, 0.04]} />
+                <meshPhysicalMaterial {...getMaterialProps('fabric', lighten(mattressColor, 20))} />
+            </mesh>
+
+            {/* ── Pillows ── */}
+            {w > 1.2 ? (
+                // Two pillows for double/queen
+                [-1, 1].map((sx, i) => (
+                    <mesh key={`pillow${i}`} position={[sx * (w * 0.22), legH + frameH + mattressH + pillowH/2 + 0.03, -d/2 + 0.25]} castShadow>
+                        <boxGeometry args={[pillowW, pillowH, pillowD]} />
+                        <meshPhysicalMaterial {...getMaterialProps('fabric', pillowColor)} />
+                    </mesh>
+                ))
+            ) : (
+                // One pillow for single
+                <mesh position={[0, legH + frameH + mattressH + pillowH/2 + 0.03, -d/2 + 0.25]} castShadow>
+                    <boxGeometry args={[pillowW * 1.4, pillowH, pillowD]} />
+                    <meshPhysicalMaterial {...getMaterialProps('fabric', pillowColor)} />
+                </mesh>
+            )}
+
+            {/* ── Headboard ── */}
+            <mesh position={[0, legH + frameH + headboardH/2, -d/2 + headboardThick/2]} castShadow>
+                <boxGeometry args={[w, headboardH, headboardThick]} />
+                <meshPhysicalMaterial {...getMaterialProps('wood', woodColor)} />
+            </mesh>
+            {/* Headboard panel inset for detail */}
+            <mesh position={[0, legH + frameH + headboardH * 0.55, -d/2 + headboardThick/2 + 0.002]}>
+                <boxGeometry args={[w - 0.12, headboardH * 0.6, 0.005]} />
+                <meshPhysicalMaterial {...getMaterialProps('wood', lighten(woodColor, 12))} />
+            </mesh>
+
+            {/* ── Footboard (shorter) ── */}
+            <mesh position={[0, legH + frameH * 0.8, d/2 - 0.04]} castShadow>
+                <boxGeometry args={[w, frameH * 1.4, 0.06]} />
+                <meshPhysicalMaterial {...getMaterialProps('wood', woodColor)} />
+            </mesh>
+        </group>
+    );
+};
+
+// ─── Wardrobe model ──────────────────────────────────────────
+const WardrobeModel = ({ w, h, d, matProps }) => {
+    const bodyW = 0.03;
+    const doorGap = 0.01;
+    const handleSize = 0.02;
+    const baseH = 0.08;
+    const topH = 0.04;
+    const innerColor = lighten(matProps.color, 20);
+    const trimColor = darken(matProps.color, 25);
+
+    return (
+        <group>
+            {/* ── Base plinth ── */}
+            <mesh position={[0, baseH/2, 0]} castShadow>
+                <boxGeometry args={[w, baseH, d]} />
+                <meshPhysicalMaterial {...getMaterialProps(matProps._mat, trimColor)} />
+            </mesh>
+
+            {/* ── Main body (back + sides + top) ── */}
+            {/* Back panel */}
+            <mesh position={[0, h/2, -d/2 + bodyW/2]} castShadow>
+                <boxGeometry args={[w, h - baseH, bodyW]} />
+                <meshPhysicalMaterial {...getMaterialProps(matProps._mat, darken(matProps.color, 10))} />
+            </mesh>
+            {/* Left side */}
+            <mesh position={[-w/2 + bodyW/2, h/2, 0]} castShadow>
+                <boxGeometry args={[bodyW, h - baseH, d]} />
+                <meshPhysicalMaterial {...matProps} />
+            </mesh>
+            {/* Right side */}
+            <mesh position={[w/2 - bodyW/2, h/2, 0]} castShadow>
+                <boxGeometry args={[bodyW, h - baseH, d]} />
+                <meshPhysicalMaterial {...matProps} />
+            </mesh>
+            {/* Top panel */}
+            <mesh position={[0, h - topH/2, 0]} castShadow>
+                <boxGeometry args={[w, topH, d]} />
+                <meshPhysicalMaterial {...matProps} />
+            </mesh>
+
+            {/* ── Internal shelf (visible through slightly opened doors) ── */}
+            <mesh position={[0, h * 0.55, -d/2 + bodyW + 0.01]}>
+                <boxGeometry args={[w - bodyW * 2 - 0.02, 0.02, d - bodyW - 0.02]} />
+                <meshPhysicalMaterial {...getMaterialProps(matProps._mat, innerColor)} />
+            </mesh>
+
+            {/* ── Doors (two panels) ── */}
+            {[-1, 1].map((sx, i) => {
+                const doorW = (w - bodyW * 2 - doorGap) / 2;
+                return (
+                    <group key={`door${i}`}>
+                        {/* Door panel */}
+                        <mesh position={[sx * (doorW/2 + doorGap/2), h/2, d/2 - 0.015]} castShadow>
+                            <boxGeometry args={[doorW, h - baseH - topH, 0.025]} />
+                            <meshPhysicalMaterial {...matProps} />
+                        </mesh>
+                        {/* Door frame inset (decorative rectangle) */}
+                        <mesh position={[sx * (doorW/2 + doorGap/2), h * 0.55, d/2 - 0.001]}>
+                            <boxGeometry args={[doorW - 0.08, (h - baseH - topH) * 0.7, 0.005]} />
+                            <meshPhysicalMaterial {...getMaterialProps(matProps._mat, lighten(matProps.color, 8))} />
+                        </mesh>
+                        {/* Handle */}
+                        <mesh position={[sx * doorGap/2 + sx * 0.02, h * 0.5, d/2 + 0.005]} castShadow>
+                            <boxGeometry args={[handleSize, 0.12, handleSize]} />
+                            <meshPhysicalMaterial {...getMaterialProps('metal', '#aaa')} />
+                        </mesh>
+                    </group>
+                );
+            })}
+
+            {/* ── Crown moulding (top trim) ── */}
+            <mesh position={[0, h - topH + 0.005, d/2 - 0.02]} castShadow>
+                <boxGeometry args={[w + 0.02, 0.03, 0.04]} />
+                <meshPhysicalMaterial {...getMaterialProps(matProps._mat, trimColor)} />
+            </mesh>
+        </group>
+    );
+};
+
 // ─── Architecture models ──────────────────────────────────────
 const DoorModel = ({ w, h, d, matProps }) => {
     const frameW = 0.05;
@@ -902,6 +1086,12 @@ const FurnitureModel = ({ item }) => {
     if (name.includes('bookshelf')) return <Bookshelf w={w} h={h} d={d} matProps={matProps} />;
     if (name.includes('tv unit') || name.includes('tv stand')) return <TVUnit w={w} h={h} d={d} matProps={matProps} />;
     if (name.includes('cabinet')) return <Cabinet w={w} h={h} d={d} matProps={matProps} />;
+    // Beds
+    if (name.includes('bed')) return <BedModel w={w} h={h} d={d} matProps={matProps} />;
+
+    // Storage
+    if (name.includes('wardrobe')) return <WardrobeModel w={w} h={h} d={d} matProps={matProps} />;
+
     if (name.includes('rug')) return <AreaRug w={w} d={d} matProps={matProps} />;
     if (name.includes('large floor plant')) return <LargeFloorPlant w={w} h={h} matProps={matProps} />;
     if (name.includes('desk plant')) return <DeskPlant w={w} h={h} matProps={matProps} />;

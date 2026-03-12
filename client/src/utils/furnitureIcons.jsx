@@ -1,11 +1,13 @@
 import {
-    LuTable, LuCoffee, LuCircle, LuSquare,
+    LuTable, LuCoffee, LuCircle,
     LuArmchair, LuSofa, LuHeart,
-    LuLamp, LuLampDesk, LuSparkles,
-    LuBookOpen, LuTv, LuArchive,
+    LuLamp, LuLampDesk,
+    LuBookOpen, LuTv,
     LuRectangleHorizontal, LuFlower2, LuPackage,
-    LuImage, LuTreePine, LuClover,
-    LuDoorOpen, LuAppWindow
+    LuImage, LuTreePine,
+    LuDoorOpen, LuAppWindow,
+    LuBed, LuSquare,
+    LuShirt
 } from 'react-icons/lu';
 
 // Category → icon component
@@ -13,6 +15,7 @@ export const CATEGORY_ICONS = {
     Tables: LuTable,
     Chairs: LuArmchair,
     Sofas: LuSofa,
+    Beds: LuBed,
     Lighting: LuLampDesk,
     Storage: LuBookOpen,
     Decor: LuFlower2,
@@ -21,32 +24,45 @@ export const CATEGORY_ICONS = {
 
 // Item name → icon component
 const ITEM_ICONS = {
+    // Tables
     'Dining Table': LuTable,
     'Coffee Table': LuCoffee,
     'Round Table': LuCircle,
-    'Side Table': LuSquare,
+
+    // Chairs
     'Office Chair': LuArmchair,
     'Dining Chair': LuArmchair,
     'Armchair': LuSofa,
+
+    // Sofas
     'Modern Sofa': LuSofa,
     'L-Shaped Sofa': LuSofa,
     'Loveseat': LuHeart,
+
+    // Beds
+    'Single Bed': LuBed,
+    'Double Bed': LuBed,
+    'Queen Bed': LuBed,
+
+    // Lighting
     'Floor Lamp': LuLamp,
     'Table Lamp': LuLampDesk,
-    'Pendant Light': LuSparkles,
+
+    // Storage
     'Bookshelf': LuBookOpen,
     'TV Unit': LuTv,
-    'Cabinet': LuArchive,
-    'Area Rug': LuRectangleHorizontal,
+    'Wardrobe': LuShirt,
+
+    // Decor
     'Plant Pot': LuFlower2,
     'Large Floor Plant': LuTreePine,
-    'Cactus': LuClover,
-    'Small Desk Plant': LuFlower2,
+    'Area Rug': LuRectangleHorizontal,
     'Wall Painting': LuImage,
     'Wall Mirror': LuSquare,
-    'Floor Mirror': LuRectangleHorizontal,
-    'Table Vase': LuCoffee,
+
+    // Architecture
     'Standard Door': LuDoorOpen,
+    'Double Door': LuDoorOpen,
     'Standard Window': LuAppWindow,
     'Tall Window': LuAppWindow,
 };
