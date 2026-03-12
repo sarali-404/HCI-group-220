@@ -421,7 +421,7 @@ const RoomCanvas = forwardRef(({ roomData, furnitureItems, selectedId, onSelectI
                 />
             )}
 
-            {is3D && !isWalkMode && <OrbitControls makeDefault enablePan target={[0, 0, 0]} />}
+            {is3D && !isWalkMode && <OrbitControls makeDefault enablePan enabled={!isDragging} target={[0, 0, 0]} />}
 
             {/* First-person controls (walk mode only) */}
             {isWalkMode && (
