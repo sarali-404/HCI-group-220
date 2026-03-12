@@ -356,7 +356,7 @@ const CanvasCaptureHelper = ({ captureRef }) => {
 };
 
 // ─── Main Canvas Component ───────────────────────────────────
-const RoomCanvas = forwardRef(({ roomData, furnitureItems, selectedId, onSelectItem, onUpdateItemPosition, viewMode, collisions, darkMode, onExitWalk, onWalkLockChange, showCeiling }, ref) => {
+const RoomCanvas = forwardRef(({ roomData, furnitureItems, selectedId, onSelectItem, onUpdateItemPosition, viewMode, collisions, darkMode, onExitWalk, onWalkLockChange, showCeiling, lightConfig }, ref) => {
     const is3D = viewMode !== '2d';
     const isWalkMode = viewMode === 'walk';
 
@@ -433,10 +433,44 @@ const RoomCanvas = forwardRef(({ roomData, furnitureItems, selectedId, onSelectI
                 />
             )}
 
-            {/* Lighting — boosted in walk mode for better interior visibility */}
-            <ambientLight intensity={isWalkMode ? 0.8 : darkMode ? 0.5 : 0.7} />
-            <directionalLight position={[5, 10, 5]} intensity={isWalkMode ? 1.2 : darkMode ? 0.8 : 1.0} castShadow />
-            <directionalLight position={[-5, 5, -5]} intensity={isWalkMode ? 0.5 : 0.3} />
+            {/* Lighting — configurable sunlight */}
+            {(() => {
+                const cfg = lightConfig || { direction: 45, elevation: 55, intensity: 1.0, color: '#ffffff', ambient: 0.5 };
+                const dist = Math.max(roomData.length, roomData.width) * 1.5;
+                const dirRad = (cfg.direction * Math.PI) / 180;
+                const elevRad = (cfg.elevation * Math.PI) / 180;
+                const sunX = dist * Math.sin(dirRad) * Math.cos(elevRad);
+                const sunY = dist * Math.sin(elevRad);
+                const sunZ = dist * Math.cos(dirRad) * Math.cos(elevRad);
+                const ambInt = isWalkMode ? cfg.ambient * 1.3 : darkMode ? cfg.ambient * 0.7 : cfg.ambient;
+                const sunInt = isWalkMode ? cfg.intensity * 1.1 : darkMode ? cfg.intensity * 0.8 : cfg.intensity;
+                const shadowSize = Math.max(roomData.length, roomData.width) * 1.5;
+                return (
+                    <>
+                        <ambientLight intensity={ambInt} color={cfg.color} />
+                        <directionalLight
+                            position={[sunX, sunY, sunZ]}
+                            intensity={sunInt}
+                            color={cfg.color}
+                            castShadow
+                            shadow-mapSize-width={2048}
+                            shadow-mapSize-height={2048}
+                            shadow-camera-left={-shadowSize}
+                            shadow-camera-right={shadowSize}
+                            shadow-camera-top={shadowSize}
+                            shadow-camera-bottom={-shadowSize}
+                            shadow-camera-near={0.5}
+                            shadow-camera-far={dist * 3}
+                            shadow-bias={-0.0005}
+                        />
+                        <directionalLight
+                            position={[-sunX, sunY * 0.5, -sunZ]}
+                            intensity={sunInt * 0.2}
+                            color="#b0c4de"
+                        />
+                    </>
+                );
+            })()}
 
             {/* Room */}
             <Room roomData={roomData} is3D={is3D} isWalkMode={isWalkMode} showCeiling={showCeiling} />

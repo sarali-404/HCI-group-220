@@ -249,6 +249,13 @@ const DesignEditor = () => {
     const [showNewDesignConfirm, setShowNewDesignConfirm] = useState(false);
     const [showExportModal, setShowExportModal] = useState(false);
     const [showCeiling, setShowCeiling] = useState(false);
+    const [lightConfig, setLightConfig] = useState({
+        direction: 45,      // degrees, 0 = North
+        elevation: 55,      // degrees above horizon
+        intensity: 1.0,
+        color: '#ffffff',
+        ambient: 0.5,
+    });
     const canvasRef = useRef();
 
     // Undo / Redo stacks
@@ -697,6 +704,7 @@ const DesignEditor = () => {
                                 onExitWalk={handleExitWalk}
                                 onWalkLockChange={handleWalkLockChange}
                                 showCeiling={showCeiling}
+                                lightConfig={lightConfig}
                             />
                         ) : (
                             <div className="h-full flex items-center justify-center">
@@ -788,6 +796,8 @@ const DesignEditor = () => {
                     onChangeRoomLayout={handleChangeRoomLayout}
                     showCeiling={showCeiling}
                     onToggleCeiling={() => setShowCeiling((v) => !v)}
+                    lightConfig={lightConfig}
+                    onLightChange={setLightConfig}
                 />
                 )}
             </div>

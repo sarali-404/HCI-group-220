@@ -1,5 +1,5 @@
 import { getItemIcon } from '../utils/furnitureIcons';
-import { LuSave, LuTrash2, LuLayoutGrid } from 'react-icons/lu';
+import { LuSave, LuTrash2, LuLayoutGrid, LuSun } from 'react-icons/lu';
 
 const MATERIALS = [
     {
@@ -37,7 +37,26 @@ const MATERIALS = [
     },
 ];
 
-const TransformPanel = ({ selectedItem, onUpdate, onSave, saving, saveSuccess, darkMode, designName, onNameChange, onChangeRoomLayout, showCeiling, onToggleCeiling }) => {
+const SUNLIGHT_PRESETS = [
+    { name: 'White', value: '#ffffff' },
+    { name: 'Warm', value: '#fff5e6' },
+    { name: 'Golden', value: '#ffd080' },
+    { name: 'Sunset', value: '#ff8c42' },
+    { name: 'Cool', value: '#d4e5ff' },
+];
+
+const DIRECTION_BTNS = [
+    { label: 'N', deg: 0 },
+    { label: 'NE', deg: 45 },
+    { label: 'E', deg: 90 },
+    { label: 'SE', deg: 135 },
+    { label: 'S', deg: 180 },
+    { label: 'SW', deg: 225 },
+    { label: 'W', deg: 270 },
+    { label: 'NW', deg: 315 },
+];
+
+const TransformPanel = ({ selectedItem, onUpdate, onSave, saving, saveSuccess, darkMode, designName, onNameChange, onChangeRoomLayout, showCeiling, onToggleCeiling, lightConfig, onLightChange }) => {
     const bg = darkMode ? 'bg-[#1e1e1e]' : 'bg-white';
     const borderColor = darkMode ? 'border-[#333]' : 'border-[#e8e2da]';
     const text = darkMode ? 'text-white' : 'text-[#2d2a26]';
@@ -91,6 +110,132 @@ const TransformPanel = ({ selectedItem, onUpdate, onSave, saving, saveSuccess, d
                             }`}
                         />
                     </button>
+                </div>
+
+                <hr className={borderColor} />
+
+                {/* ─── Sunlight Configuration ───────────────── */}
+                <div>
+                    <h3 className={`text-sm font-bold flex items-center gap-1.5 ${text}`}>
+                        <LuSun className="w-4 h-4 text-amber-500" />
+                        Sunlight
+                    </h3>
+
+                    {/* Direction compass */}
+                    <div className="mt-2">
+                        <div className="flex justify-between mb-1">
+                            <span className={`text-xs ${subtext}`}>Direction</span>
+                            <span className={`text-xs ${text}`}>{lightConfig.direction}°</span>
+                        </div>
+                        <div className="grid grid-cols-4 gap-1 mb-2">
+                            {DIRECTION_BTNS.map((d) => (
+                                <button
+                                    key={d.label}
+                                    onClick={() => onLightChange({ ...lightConfig, direction: d.deg })}
+                                    className={`py-1 text-xs rounded transition cursor-pointer ${
+                                        lightConfig.direction === d.deg
+                                            ? 'bg-[#B87A4B] text-white'
+                                            : darkMode
+                                                ? 'bg-[#333] text-gray-400 hover:bg-[#444]'
+                                                : 'bg-[#f5f1eb] text-[#6b6560] hover:bg-[#ece7e0]'
+                                    }`}
+                                >
+                                    {d.label}
+                                </button>
+                            ))}
+                        </div>
+                        <input
+                            type="range"
+                            min="0" max="355" step="5"
+                            value={lightConfig.direction}
+                            onChange={(e) => onLightChange({ ...lightConfig, direction: Number(e.target.value) })}
+                            className={`w-full h-1.5 rounded-full cursor-pointer ${sliderTrack}`}
+                        />
+                    </div>
+
+                    {/* Elevation */}
+                    <div className="mt-3">
+                        <div className="flex justify-between mb-1">
+                            <span className={`text-xs ${subtext}`}>Elevation</span>
+                            <span className={`text-xs ${text}`}>{lightConfig.elevation}°</span>
+                        </div>
+                        <input
+                            type="range"
+                            min="10" max="80" step="5"
+                            value={lightConfig.elevation}
+                            onChange={(e) => onLightChange({ ...lightConfig, elevation: Number(e.target.value) })}
+                            className={`w-full h-1.5 rounded-full cursor-pointer ${sliderTrack}`}
+                        />
+                        <div className={`flex justify-between text-[10px] ${subtext}`}>
+                            <span>Low sun</span><span>High noon</span>
+                        </div>
+                    </div>
+
+                    {/* Sun Intensity */}
+                    <div className="mt-3">
+                        <div className="flex justify-between mb-1">
+                            <span className={`text-xs ${subtext}`}>Sun Intensity</span>
+                            <span className={`text-xs ${text}`}>{lightConfig.intensity.toFixed(1)}</span>
+                        </div>
+                        <input
+                            type="range"
+                            min="0.1" max="2.5" step="0.1"
+                            value={lightConfig.intensity}
+                            onChange={(e) => onLightChange({ ...lightConfig, intensity: Number(e.target.value) })}
+                            className={`w-full h-1.5 rounded-full cursor-pointer ${sliderTrack}`}
+                        />
+                    </div>
+
+                    {/* Ambient Fill */}
+                    <div className="mt-3">
+                        <div className="flex justify-between mb-1">
+                            <span className={`text-xs ${subtext}`}>Ambient Fill</span>
+                            <span className={`text-xs ${text}`}>{lightConfig.ambient.toFixed(1)}</span>
+                        </div>
+                        <input
+                            type="range"
+                            min="0.1" max="1.5" step="0.1"
+                            value={lightConfig.ambient}
+                            onChange={(e) => onLightChange({ ...lightConfig, ambient: Number(e.target.value) })}
+                            className={`w-full h-1.5 rounded-full cursor-pointer ${sliderTrack}`}
+                        />
+                    </div>
+
+                    {/* Sun Color presets */}
+                    <div className="mt-3">
+                        <span className={`text-xs ${subtext}`}>Sun Color</span>
+                        <div className="flex gap-1.5 mt-1.5 flex-wrap">
+                            {SUNLIGHT_PRESETS.map((p) => (
+                                <button
+                                    key={p.name}
+                                    onClick={() => onLightChange({ ...lightConfig, color: p.value })}
+                                    title={p.name}
+                                    className={`w-7 h-7 rounded-full border-2 transition cursor-pointer ${
+                                        lightConfig.color === p.value
+                                            ? 'border-[#B87A4B] scale-110'
+                                            : darkMode ? 'border-[#444]' : 'border-[#d4cfc9]'
+                                    }`}
+                                    style={{ backgroundColor: p.value }}
+                                />
+                            ))}
+                            <label
+                                className={`w-7 h-7 rounded-full border-2 cursor-pointer overflow-hidden relative ${
+                                    !SUNLIGHT_PRESETS.some((p) => p.value === lightConfig.color)
+                                        ? 'border-[#B87A4B] scale-110'
+                                        : darkMode ? 'border-[#444]' : 'border-[#d4cfc9]'
+                                }`}
+                                style={{ background: 'conic-gradient(red,yellow,lime,aqua,blue,magenta,red)' }}
+                                title="Custom color"
+                            >
+                                <input
+                                    type="color"
+                                    value={lightConfig.color}
+                                    onChange={(e) => onLightChange({ ...lightConfig, color: e.target.value })}
+                                    className="absolute inset-0 opacity-0 cursor-pointer"
+                                />
+                            </label>
+                        </div>
+                    </div>
                 </div>
 
                 <hr className={borderColor} />
