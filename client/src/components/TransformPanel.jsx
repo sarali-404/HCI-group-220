@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { getItemIcon } from '../utils/furnitureIcons';
-import { LuSave, LuTrash2, LuLayoutGrid, LuSun } from 'react-icons/lu';
+import { LuSave, LuTrash2, LuLayoutGrid, LuSun, LuChevronDown } from 'react-icons/lu';
 
 const MATERIALS = [
     {
@@ -66,6 +67,19 @@ const TransformPanel = ({ selectedItem, onUpdate, onSave, saving, saveSuccess, d
         ? 'bg-[#333] border-[#444] text-white'
         : 'bg-[#f5f1eb] border-[#e0dbd4] text-[#2d2a26]';
 
+    // Collapsible section state
+    const [sunOpen, setSunOpen] = useState(true);
+    const [transformOpen, setTransformOpen] = useState(true);
+    const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+
+    // Reset delete confirm when selection changes
+    const itemId = selectedItem?.id;
+    const [prevItemId, setPrevItemId] = useState(null);
+    if (itemId !== prevItemId) {
+        setPrevItemId(itemId);
+        if (showDeleteConfirm) setShowDeleteConfirm(false);
+    }
+
     return (
         <div className={`w-64 border-l ${borderColor} ${bg} flex flex-col h-full overflow-y-auto`}>
             <div className="p-4 space-y-5">
@@ -98,6 +112,9 @@ const TransformPanel = ({ selectedItem, onUpdate, onSave, saving, saveSuccess, d
                     <span className={`text-sm font-medium ${subtext}`}>Show Ceiling</span>
                     <button
                         onClick={onToggleCeiling}
+                        role="switch"
+                        aria-checked={showCeiling}
+                        aria-label="Show Ceiling"
                         className={`relative w-11 h-6 rounded-full transition-colors cursor-pointer ${
                             showCeiling
                                 ? 'bg-[#B87A4B]'
@@ -116,10 +133,17 @@ const TransformPanel = ({ selectedItem, onUpdate, onSave, saving, saveSuccess, d
 
                 {/* ─── Sunlight Configuration ───────────────── */}
                 <div>
-                    <h3 className={`text-sm font-bold flex items-center gap-1.5 ${text}`}>
+                    <button
+                        onClick={() => setSunOpen(!sunOpen)}
+                        className={`w-full flex items-center gap-1.5 text-sm font-bold cursor-pointer ${text}`}
+                        aria-expanded={sunOpen}
+                    >
                         <LuSun className="w-4 h-4 text-amber-500" />
                         Sunlight
-                    </h3>
+                        <LuChevronDown className={`w-3.5 h-3.5 ml-auto transition-transform ${sunOpen ? 'rotate-180' : ''} ${subtext}`} />
+                    </button>
+
+                    <div className={`overflow-hidden transition-all duration-200 ${sunOpen ? 'max-h-[600px] opacity-100 mt-0' : 'max-h-0 opacity-0'}`}>
 
                     {/* Direction compass */}
                     <div className="mt-2">
@@ -132,6 +156,7 @@ const TransformPanel = ({ selectedItem, onUpdate, onSave, saving, saveSuccess, d
                                 <button
                                     key={d.label}
                                     onClick={() => onLightChange({ ...lightConfig, direction: d.deg })}
+                                    aria-pressed={lightConfig.direction === d.deg}
                                     className={`py-1 text-xs rounded transition cursor-pointer ${
                                         lightConfig.direction === d.deg
                                             ? 'bg-[#B87A4B] text-white'
@@ -149,6 +174,7 @@ const TransformPanel = ({ selectedItem, onUpdate, onSave, saving, saveSuccess, d
                             min="0" max="355" step="5"
                             value={lightConfig.direction}
                             onChange={(e) => onLightChange({ ...lightConfig, direction: Number(e.target.value) })}
+                            aria-label="Sun direction"
                             className={`w-full h-1.5 rounded-full cursor-pointer ${sliderTrack}`}
                         />
                     </div>
@@ -164,6 +190,7 @@ const TransformPanel = ({ selectedItem, onUpdate, onSave, saving, saveSuccess, d
                             min="10" max="80" step="5"
                             value={lightConfig.elevation}
                             onChange={(e) => onLightChange({ ...lightConfig, elevation: Number(e.target.value) })}
+                            aria-label="Sun elevation"
                             className={`w-full h-1.5 rounded-full cursor-pointer ${sliderTrack}`}
                         />
                         <div className={`flex justify-between text-[10px] ${subtext}`}>
@@ -182,6 +209,7 @@ const TransformPanel = ({ selectedItem, onUpdate, onSave, saving, saveSuccess, d
                             min="0.1" max="2.5" step="0.1"
                             value={lightConfig.intensity}
                             onChange={(e) => onLightChange({ ...lightConfig, intensity: Number(e.target.value) })}
+                            aria-label="Sun intensity"
                             className={`w-full h-1.5 rounded-full cursor-pointer ${sliderTrack}`}
                         />
                     </div>
@@ -197,6 +225,7 @@ const TransformPanel = ({ selectedItem, onUpdate, onSave, saving, saveSuccess, d
                             min="0.1" max="1.5" step="0.1"
                             value={lightConfig.ambient}
                             onChange={(e) => onLightChange({ ...lightConfig, ambient: Number(e.target.value) })}
+                            aria-label="Ambient fill"
                             className={`w-full h-1.5 rounded-full cursor-pointer ${sliderTrack}`}
                         />
                     </div>
@@ -210,6 +239,8 @@ const TransformPanel = ({ selectedItem, onUpdate, onSave, saving, saveSuccess, d
                                     key={p.name}
                                     onClick={() => onLightChange({ ...lightConfig, color: p.value })}
                                     title={p.name}
+                                    aria-label={`${p.name} sun color`}
+                                    aria-pressed={lightConfig.color === p.value}
                                     className={`w-7 h-7 rounded-full border-2 transition cursor-pointer ${
                                         lightConfig.color === p.value
                                             ? 'border-[#B87A4B] scale-110'
@@ -236,6 +267,7 @@ const TransformPanel = ({ selectedItem, onUpdate, onSave, saving, saveSuccess, d
                             </label>
                         </div>
                     </div>
+                    </div>{/* end collapsible sunlight wrapper */}
                 </div>
 
                 <hr className={borderColor} />
@@ -243,10 +275,19 @@ const TransformPanel = ({ selectedItem, onUpdate, onSave, saving, saveSuccess, d
                 {/* Transform (only when item selected) */}
                 {selectedItem ? (
                     <>
-                        <h3 className={`text-lg font-bold ${text}`} style={{ fontFamily: "'Georgia', serif" }}>
+                        <button
+                            onClick={() => setTransformOpen(!transformOpen)}
+                            className={`w-full flex items-center gap-1.5 text-lg font-bold cursor-pointer ${text}`}
+                            style={{ fontFamily: "'Georgia', serif" }}
+                            aria-expanded={transformOpen}
+                        >
                             Transform
-                        </h3>
+                            <LuChevronDown className={`w-4 h-4 ml-auto transition-transform ${transformOpen ? 'rotate-180' : ''} ${subtext}`} />
+                        </button>
                         <p className={`text-xs ${subtext} -mt-3 flex items-center gap-1.5`}>{(() => { const Icon = getItemIcon(selectedItem.name); return <Icon className="w-3.5 h-3.5 text-[#B87A4B]" />; })()} {selectedItem.name}</p>
+                        <p className={`text-[11px] ${subtext} -mt-3`}>{selectedItem.width}m × {selectedItem.depth}m × {selectedItem.height}m</p>
+
+                        <div className={`overflow-hidden transition-all duration-200 space-y-5 ${transformOpen ? 'max-h-[2000px] opacity-100' : 'max-h-0 opacity-0'}`}>
 
                         {/* Scale */}
                         <div>
@@ -259,6 +300,7 @@ const TransformPanel = ({ selectedItem, onUpdate, onSave, saving, saveSuccess, d
                                 min="0.3" max="3" step="0.1"
                                 value={selectedItem.scale}
                                 onChange={(e) => onUpdate({ scale: Number(e.target.value) })}
+                                aria-label="Scale"
                                 className={`w-full h-1.5 rounded-full cursor-pointer ${sliderTrack}`}
                             />
                         </div>
@@ -274,14 +316,15 @@ const TransformPanel = ({ selectedItem, onUpdate, onSave, saving, saveSuccess, d
                                 min="0" max="360" step="5"
                                 value={selectedItem.rotation}
                                 onChange={(e) => onUpdate({ rotation: Number(e.target.value) })}
+                                aria-label="Rotation"
                                 className={`w-full h-1.5 rounded-full cursor-pointer ${sliderTrack}`}
                             />
                         </div>
 
-                        {/* X Position */}
+                        {/* Horizontal Position */}
                         <div>
                             <div className="flex justify-between mb-1">
-                                <span className={`text-sm ${subtext}`}>X Position</span>
+                                <span className={`text-sm ${subtext}`}>Horizontal</span>
                                 <span className={`text-sm ${text}`}>{(selectedItem.position.x * 100 / 10).toFixed(0)}%</span>
                             </div>
                             <input
@@ -289,14 +332,15 @@ const TransformPanel = ({ selectedItem, onUpdate, onSave, saving, saveSuccess, d
                                 min="-10" max="10" step="0.1"
                                 value={selectedItem.position.x}
                                 onChange={(e) => onUpdate({ position: { ...selectedItem.position, x: Number(e.target.value) } })}
+                                aria-label="Horizontal position"
                                 className={`w-full h-1.5 rounded-full cursor-pointer ${sliderTrack}`}
                             />
                         </div>
 
-                        {/* Y Position (Z in 3D) */}
+                        {/* Depth Position */}
                         <div>
                             <div className="flex justify-between mb-1">
-                                <span className={`text-sm ${subtext}`}>Y Position</span>
+                                <span className={`text-sm ${subtext}`}>Depth</span>
                                 <span className={`text-sm ${text}`}>{(selectedItem.position.z * 100 / 10).toFixed(0)}%</span>
                             </div>
                             <input
@@ -304,6 +348,7 @@ const TransformPanel = ({ selectedItem, onUpdate, onSave, saving, saveSuccess, d
                                 min="-10" max="10" step="0.1"
                                 value={selectedItem.position.z}
                                 onChange={(e) => onUpdate({ position: { ...selectedItem.position, z: Number(e.target.value) } })}
+                                aria-label="Depth position"
                                 className={`w-full h-1.5 rounded-full cursor-pointer ${sliderTrack}`}
                             />
                         </div>
@@ -319,6 +364,7 @@ const TransformPanel = ({ selectedItem, onUpdate, onSave, saving, saveSuccess, d
                                 min="0" max="3" step="0.05"
                                 value={selectedItem.position.y ?? 0}
                                 onChange={(e) => onUpdate({ position: { ...selectedItem.position, y: Number(e.target.value) } })}
+                                aria-label="Height off floor"
                                 className={`w-full h-1.5 rounded-full cursor-pointer ${sliderTrack}`}
                             />
                             <p className={`text-xs mt-0.5 ${subtext}`}>Lift for walls, shelves, table-top items</p>
@@ -349,6 +395,7 @@ const TransformPanel = ({ selectedItem, onUpdate, onSave, saving, saveSuccess, d
                                             key={m.value}
                                             onClick={() => onUpdate({ material: m.value })}
                                             title={m.name}
+                                            aria-pressed={selectedItem.material === m.value}
                                             className={`flex flex-col items-center gap-1 py-2 px-1 rounded-lg text-xs transition cursor-pointer ${isActive
                                                     ? 'bg-[#B87A4B]/15 text-[#B87A4B] ring-1 ring-[#B87A4B]'
                                                     : darkMode
@@ -368,13 +415,34 @@ const TransformPanel = ({ selectedItem, onUpdate, onSave, saving, saveSuccess, d
                         </div>
 
                         {/* Delete selected */}
-                        <button
-                            onClick={() => onUpdate({ _delete: true })}
-                            className="w-full py-2 text-sm rounded-lg bg-red-500/10 text-red-500 hover:bg-red-500/20 transition-colors cursor-pointer flex items-center justify-center gap-2"
-                        >
-                            <LuTrash2 className="w-3.5 h-3.5" />
-                            Remove Furniture
-                        </button>
+                        {!showDeleteConfirm ? (
+                            <button
+                                onClick={() => setShowDeleteConfirm(true)}
+                                className="w-full py-2 text-sm rounded-lg bg-red-500/10 text-red-500 hover:bg-red-500/20 transition-colors cursor-pointer flex items-center justify-center gap-2"
+                            >
+                                <LuTrash2 className="w-3.5 h-3.5" />
+                                Remove Furniture
+                            </button>
+                        ) : (
+                            <div className="space-y-2 animate-[fadeIn_0.2s_ease-in-out]">
+                                <p className={`text-xs text-center ${subtext}`}>Remove <strong className={text}>{selectedItem.name}</strong>?</p>
+                                <div className="flex gap-2">
+                                    <button
+                                        onClick={() => { onUpdate({ _delete: true }); setShowDeleteConfirm(false); }}
+                                        className="flex-1 py-1.5 text-sm rounded-lg bg-red-500 text-white hover:bg-red-600 transition cursor-pointer"
+                                    >
+                                        Yes, Remove
+                                    </button>
+                                    <button
+                                        onClick={() => setShowDeleteConfirm(false)}
+                                        className={`flex-1 py-1.5 text-sm rounded-lg border transition cursor-pointer ${darkMode ? 'border-[#444] text-gray-300 hover:bg-[#333]' : 'border-[#d4cfc9] text-[#6b6560] hover:bg-[#f5f1eb]'}`}
+                                    >
+                                        Cancel
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                        </div>{/* end collapsible transform wrapper */}
                     </>
                 ) : (
                     <div className={`text-center py-8 ${subtext}`}>

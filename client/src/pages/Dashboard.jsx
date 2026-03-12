@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { getUserDesigns, deleteDesign } from '../services/api';
 import { LuSearch, LuPlus, LuPencil, LuTrash2, LuLayoutDashboard, LuClock, LuBox } from 'react-icons/lu';
 
@@ -214,8 +215,8 @@ const formatDate = (dateStr) => {
 const Dashboard = () => {
     const { user, logout } = useAuth();
     const navigate = useNavigate();
+    const { darkMode, toggleDarkMode } = useTheme();
     const [searchQuery, setSearchQuery] = useState('');
-    const [darkMode, setDarkMode] = useState(false);
     const [designs, setDesigns] = useState([]);
     const [loading, setLoading] = useState(true);
     const [deleteTarget, setDeleteTarget] = useState(null); // design to delete
@@ -281,7 +282,7 @@ const Dashboard = () => {
                     </h1>
                     <div className="flex items-center gap-3">
                         <button
-                            onClick={() => setDarkMode(!darkMode)}
+                            onClick={toggleDarkMode}
                             className={`w-10 h-10 rounded-full flex items-center justify-center border transition-all duration-200 cursor-pointer ${darkMode
                                     ? 'bg-[#333] border-[#444] hover:bg-[#3a3a3a] text-yellow-300'
                                     : 'bg-[#f5f1eb] border-[#e0dbd4] hover:bg-[#ede9e3] text-[#6b6560]'

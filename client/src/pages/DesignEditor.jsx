@@ -1,6 +1,7 @@
 import { useState, useReducer, useCallback, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import RoomConfigModal from '../components/RoomConfigModal';
 import FurnitureCatalog from '../components/FurnitureCatalog';
 import TransformPanel from '../components/TransformPanel';
@@ -232,7 +233,7 @@ const DesignEditor = () => {
     const { user, logout } = useAuth();
 
     // ─── State ──────────────────────────────────────────────────
-    const [darkMode, setDarkMode] = useState(true); // Editor defaults dark
+    const { darkMode, toggleDarkMode } = useTheme();
     const [showRoomConfig, setShowRoomConfig] = useState(!designId); // Show modal for new designs
     const [roomData, setRoomData] = useState(null);
     const [furnitureItems, dispatch] = useReducer(furnitureReducer, []);
@@ -257,6 +258,15 @@ const DesignEditor = () => {
         ambient: 0.5,
     });
     const canvasRef = useRef();
+
+    // Toast notification for furniture add
+    const [toast, setToast] = useState(null);
+    const toastTimer = useRef(null);
+    const showToast = (message) => {
+        if (toastTimer.current) clearTimeout(toastTimer.current);
+        setToast(message);
+        toastTimer.current = setTimeout(() => setToast(null), 2000);
+    };
 
     // Undo / Redo stacks
     const [history, setHistory] = useState([]);
@@ -352,6 +362,7 @@ const DesignEditor = () => {
                 category: catalogItem.category,
             },
         });
+        showToast(`✓ ${catalogItem.name} added`);
     };
 
     // ─── Update selected item ──────────────────────────────────
@@ -578,7 +589,7 @@ const DesignEditor = () => {
                         )}
 
                         <button
-                            onClick={() => setDarkMode(!darkMode)}
+                            onClick={toggleDarkMode}
                             className={`w-10 h-10 rounded-full flex items-center justify-center border transition-all cursor-pointer ${darkMode
                                     ? 'bg-[#333] border-[#444] hover:bg-[#3a3a3a] text-yellow-300'
                                     : 'bg-[#f5f1eb] border-[#e0dbd4] hover:bg-[#ede9e3] text-[#6b6560]'
@@ -689,7 +700,17 @@ const DesignEditor = () => {
                     </div>
 
                     {/* Canvas */}
-                    <div className="flex-1">
+                    <div
+                        className="flex-1"
+                        onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; }}
+                        onDrop={(e) => {
+                            e.preventDefault();
+                            try {
+                                const item = JSON.parse(e.dataTransfer.getData('application/json'));
+                                if (item && item._id) handleAddFurniture(item);
+                            } catch {}
+                        }}
+                    >
                         {roomData ? (
                             <RoomCanvas
                                 ref={canvasRef}
@@ -730,6 +751,13 @@ const DesignEditor = () => {
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z" />
                             </svg>
                             Collision Warning: Furniture items are overlapping!
+                        </div>
+                    )}
+
+                    {/* Toast notification */}
+                    {toast && viewMode !== 'walk' && (
+                        <div className="absolute bottom-14 left-1/2 -translate-x-1/2 px-4 py-2 rounded-lg bg-emerald-600/90 text-white text-sm font-medium animate-[fadeIn_0.2s_ease-in-out] z-20 pointer-events-none shadow-lg">
+                            {toast}
                         </div>
                     )}
 
