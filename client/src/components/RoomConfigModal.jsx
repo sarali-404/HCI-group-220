@@ -9,6 +9,48 @@ const WALL_COLORS = [
     { name: 'Blush', value: '#FFE4E1' },
 ];
 
+const FLOOR_MATERIALS = [
+    {
+        name: 'Cement', value: 'cement',
+        color: '#B0A89A',
+        bg: 'linear-gradient(135deg, #B0A89A 0%, #A39B8F 30%, #C2BAB0 60%, #9E978B 100%)',
+    },
+    {
+        name: 'Tiles', value: 'tiles',
+        color: '#D4C9BE',
+        bg: 'repeating-conic-gradient(#E8DDD2 0% 25%, #C9BEB3 0% 50%) 0 0 / 20px 20px',
+    },
+    {
+        name: 'Wood', value: 'wood',
+        color: '#A0784C',
+        bg: 'linear-gradient(90deg, #8B6914 0%, #A0784C 15%, #6B4F12 30%, #9C7A3C 45%, #7A5B1E 60%, #A0784C 75%, #8B6914 100%)',
+    },
+    {
+        name: 'Marble', value: 'marble',
+        color: '#F0ECE8',
+        bg: 'linear-gradient(135deg, #F5F5F5 0%, #E0E0E0 20%, #F8F8F8 40%, #D0D0D0 55%, #F0F0F0 70%, #E8E8E8 100%)',
+    },
+    {
+        name: 'Carpet', value: 'carpet',
+        color: '#7B6B5D',
+        bg: 'linear-gradient(135deg, #7B6B5D 0%, #8C7B6D 30%, #6B5B4D 60%, #8A7869 100%)',
+    },
+    {
+        name: 'Concrete', value: 'concrete',
+        color: '#9E9E9E',
+        bg: 'linear-gradient(135deg, #9E9E9E 0%, #ABABAB 25%, #8A8A8A 50%, #B0B0B0 75%, #929292 100%)',
+    },
+];
+
+const FLOOR_COLORS = [
+    { name: 'Default', value: '#cccccc' },
+    { name: 'Warm Gray', value: '#B0A89A' },
+    { name: 'Light Oak', value: '#C4A86B' },
+    { name: 'Walnut', value: '#6B4F12' },
+    { name: 'Cream', value: '#F5F0E6' },
+    { name: 'Slate', value: '#708090' },
+];
+
 const SHAPE_OPTIONS = [
     { value: 'rectangle', label: 'Rectangle', desc: 'Standard rectangular room' },
     { value: 'square', label: 'Square', desc: 'Equal-sided room' },
@@ -19,6 +61,8 @@ const SHAPE_OPTIONS = [
 const RoomConfigModal = ({ onGenerate, onClose, darkMode, initialData }) => {
     const [shape, setShape] = useState(initialData?.shape || 'rectangle');
     const [wallColor, setWallColor] = useState(initialData?.wallColor || '#ffffff');
+    const [floorMaterial, setFloorMaterial] = useState(initialData?.floorMaterial || 'cement');
+    const [floorColor, setFloorColor] = useState(initialData?.floorColor || '#cccccc');
 
     // Rectangle / default dims
     const [length, setLength] = useState(initialData?.length || 8);
@@ -54,14 +98,14 @@ const RoomConfigModal = ({ onGenerate, onClose, darkMode, initialData }) => {
             case 'square':
                 config = {
                     length: Number(side), width: Number(side), height: 3, shape,
-                    wallColor, floorColor: '#cccccc',
+                    wallColor, floorColor, floorMaterial,
                 };
                 break;
             case 'l-shape':
                 config = {
                     length: Number(lMainLength), width: Number(lMainWidth), height: 3, shape,
                     lCutWidth: Number(lCutWidth), lCutDepth: Number(lCutDepth),
-                    wallColor, floorColor: '#cccccc',
+                    wallColor, floorColor, floorMaterial,
                 };
                 break;
             case 't-shape':
@@ -69,14 +113,14 @@ const RoomConfigModal = ({ onGenerate, onClose, darkMode, initialData }) => {
                     length: Number(tBarLength), width: Number(tBarWidth) + Number(tStemWidth), height: 3, shape,
                     tBarLength: Number(tBarLength), tBarWidth: Number(tBarWidth),
                     tStemLength: Number(tStemLength), tStemWidth: Number(tStemWidth),
-                    wallColor, floorColor: '#cccccc',
+                    wallColor, floorColor, floorMaterial,
                 };
                 break;
             case 'rectangle':
             default:
                 config = {
                     length: Number(length), width: Number(width), height: 3, shape,
-                    wallColor, floorColor: '#cccccc',
+                    wallColor, floorColor, floorMaterial,
                 };
                 break;
         }
@@ -196,6 +240,65 @@ const RoomConfigModal = ({ onGenerate, onClose, darkMode, initialData }) => {
                                     style={{ backgroundColor: c.value }}
                                 />
                             ))}
+                        </div>
+                    </div>
+
+                    {/* 4. Floor Material */}
+                    <div>
+                        <label className={`block text-sm font-medium mb-2 ${subtext}`}>Floor Material</label>
+                        <div className="grid grid-cols-3 gap-2">
+                            {FLOOR_MATERIALS.map((m) => {
+                                const isActive = floorMaterial === m.value;
+                                return (
+                                    <button
+                                        key={m.value}
+                                        type="button"
+                                        onClick={() => {
+                                            setFloorMaterial(m.value);
+                                            setFloorColor(m.color);
+                                        }}
+                                        className={`flex flex-col items-center gap-1.5 py-2.5 px-2 rounded-xl border-2 text-xs transition cursor-pointer ${
+                                            isActive
+                                                ? 'border-[#B87A4B] bg-[#B87A4B]/10'
+                                                : darkMode
+                                                    ? 'border-[#444] hover:border-[#666]'
+                                                    : 'border-[#d4cfc9] hover:border-[#b5b0a9]'
+                                        }`}
+                                    >
+                                        <div
+                                            className="w-10 h-10 rounded-lg border border-gray-300/40 shadow-sm"
+                                            style={{ background: m.bg }}
+                                        />
+                                        <span className={`font-medium ${isActive ? 'text-[#B87A4B]' : text}`}>{m.name}</span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
+
+                    {/* 5. Floor Color Tint */}
+                    <div>
+                        <label className={`block text-sm font-medium mb-2 ${subtext}`}>Floor Color</label>
+                        <div className="flex gap-3 items-center">
+                            {FLOOR_COLORS.map((c) => (
+                                <button
+                                    key={c.value}
+                                    type="button"
+                                    onClick={() => setFloorColor(c.value)}
+                                    title={c.name}
+                                    className={`w-8 h-8 rounded-full border-2 transition-transform hover:scale-110 cursor-pointer ${
+                                        floorColor === c.value ? 'border-[#B87A4B] scale-110' : 'border-gray-300'
+                                    }`}
+                                    style={{ backgroundColor: c.value }}
+                                />
+                            ))}
+                            <input
+                                type="color"
+                                value={floorColor}
+                                onChange={(e) => setFloorColor(e.target.value)}
+                                className="w-8 h-8 rounded-full cursor-pointer border-0"
+                                title="Custom color"
+                            />
                         </div>
                     </div>
 

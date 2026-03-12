@@ -21,12 +21,13 @@ const SPRINT_MULTIPLIER = 1.8; // Shift key multiplier
  *   roomData         – room config (for boundary checking)
  *   furnitureItems   – current furniture array (for AABB collision)
  *   onExit           – callback when the user presses Escape (pointer unlock)
+ *   onLockChange     – callback(locked: boolean) when pointer lock state changes
  */
-const FirstPersonControls = ({ roomData, furnitureItems, onExit }) => {
-    const controlsRef = useRef();
+const FirstPersonControls = ({ roomData, furnitureItems, onExit, onLockChange }) => {
     const keysPressed = useRef({});
     const { camera } = useThree();
     const isLocked = useRef(false);
+    const exitCalledRef = useRef(false);
 
     // ── Build furniture AABBs (memoised, recalculate when furniture changes) ──
     const furnitureAABBs = useMemo(
@@ -44,6 +45,7 @@ const FirstPersonControls = ({ roomData, furnitureItems, onExit }) => {
     useEffect(() => {
         camera.position.set(0, EYE_HEIGHT, 0);
         camera.rotation.set(0, 0, 0);
+        exitCalledRef.current = false;
     }, [camera]);
 
     // ── Keyboard listeners ──
@@ -62,40 +64,31 @@ const FirstPersonControls = ({ roomData, furnitureItems, onExit }) => {
         };
     }, []);
 
-    // ── Lock pointer on mount (needs prior user gesture — the button click counts) ──
+    // ── Direct document pointer-lock listener for reliable unlock detection ──
+    // drei's onUnlock fires through Three.js EventDispatcher inside the R3F
+    // reconciler, which can cause cross-reconciler batching issues where
+    // state updates (like setViewMode) are swallowed. Listening to the
+    // native DOM event directly guarantees the state update takes effect.
     useEffect(() => {
-        const ctrl = controlsRef.current;
-        if (!ctrl) return;
+        const onPointerLockChange = () => {
+            const locked = document.pointerLockElement != null;
+            isLocked.current = locked;
+            onLockChange?.(locked);
 
-        const lockIt = () => {
-            // Small delay so the canvas is ready
-            setTimeout(() => {
-                try {
-                    ctrl.lock();
-                } catch { /* already locked or not user-gesture */ }
-            }, 100);
+            if (!locked && !exitCalledRef.current) {
+                exitCalledRef.current = true;
+                // Small timeout ensures we're fully outside any R3F render cycle
+                setTimeout(() => {
+                    onExit?.();
+                }, 0);
+            }
         };
 
-        lockIt();
-
-        const handleUnlock = () => {
-            isLocked.current = false;
-            // Fire the exit callback so DesignEditor switches back to 3D orbit
-            onExit?.();
-        };
-
-        const handleLock = () => {
-            isLocked.current = true;
-        };
-
-        ctrl.addEventListener('unlock', handleUnlock);
-        ctrl.addEventListener('lock', handleLock);
-
+        document.addEventListener('pointerlockchange', onPointerLockChange);
         return () => {
-            ctrl.removeEventListener('unlock', handleUnlock);
-            ctrl.removeEventListener('lock', handleLock);
+            document.removeEventListener('pointerlockchange', onPointerLockChange);
         };
-    }, [onExit]);
+    }, [onExit, onLockChange]);
 
     // ── Per-frame movement ──
     useFrame((_, delta) => {
@@ -145,7 +138,9 @@ const FirstPersonControls = ({ roomData, furnitureItems, onExit }) => {
         camera.position.y = EYE_HEIGHT; // lock Y
     });
 
-    return <PointerLockControls ref={controlsRef} />;
+    return (
+        <PointerLockControls />
+    );
 };
 
 export default FirstPersonControls;

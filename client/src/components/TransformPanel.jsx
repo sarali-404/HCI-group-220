@@ -37,7 +37,7 @@ const MATERIALS = [
     },
 ];
 
-const TransformPanel = ({ selectedItem, onUpdate, onSave, saving, saveSuccess, darkMode, designName, onNameChange, onChangeRoomLayout }) => {
+const TransformPanel = ({ selectedItem, onUpdate, onSave, saving, saveSuccess, darkMode, designName, onNameChange, onChangeRoomLayout, showCeiling, onToggleCeiling }) => {
     const bg = darkMode ? 'bg-[#1e1e1e]' : 'bg-white';
     const borderColor = darkMode ? 'border-[#333]' : 'border-[#e8e2da]';
     const text = darkMode ? 'text-white' : 'text-[#2d2a26]';
@@ -73,6 +73,25 @@ const TransformPanel = ({ selectedItem, onUpdate, onSave, saving, saveSuccess, d
                     <LuLayoutGrid className="w-4 h-4" />
                     Change Room Layout
                 </button>
+
+                {/* Ceiling Toggle */}
+                <div className="flex items-center justify-between">
+                    <span className={`text-sm font-medium ${subtext}`}>Show Ceiling</span>
+                    <button
+                        onClick={onToggleCeiling}
+                        className={`relative w-11 h-6 rounded-full transition-colors cursor-pointer ${
+                            showCeiling
+                                ? 'bg-[#B87A4B]'
+                                : darkMode ? 'bg-[#444]' : 'bg-[#d4cfc9]'
+                        }`}
+                    >
+                        <span
+                            className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                                showCeiling ? 'translate-x-5' : 'translate-x-0'
+                            }`}
+                        />
+                    </button>
+                </div>
 
                 <hr className={borderColor} />
 

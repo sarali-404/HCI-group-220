@@ -241,12 +241,14 @@ const DesignEditor = () => {
     // Walk mode state: 'idle' while not in walk mode
     const [viewMode, setViewMode] = useState('2d'); // '2d' | '3d' | 'walk'
     const [showWalkHud, setShowWalkHud] = useState(false);
+    const [walkLocked, setWalkLocked] = useState(false);
     const [designName, setDesignName] = useState('Untitled Design');
     const [saving, setSaving] = useState(false);
     const [saveSuccess, setSaveSuccess] = useState(false);
     const [savedDesignId, setSavedDesignId] = useState(designId || null);
     const [showNewDesignConfirm, setShowNewDesignConfirm] = useState(false);
     const [showExportModal, setShowExportModal] = useState(false);
+    const [showCeiling, setShowCeiling] = useState(false);
     const canvasRef = useRef();
 
     // Undo / Redo stacks
@@ -488,9 +490,11 @@ const DesignEditor = () => {
         setIs3D(mode !== '2d');
         if (mode === 'walk') {
             setShowWalkHud(true);
+            setWalkLocked(false);
             setSelectedId(null);
         } else {
             setShowWalkHud(false);
+            setWalkLocked(false);
         }
     };
 
@@ -498,6 +502,11 @@ const DesignEditor = () => {
         setViewMode('3d');
         setIs3D(true);
         setShowWalkHud(false);
+        setWalkLocked(false);
+    }, []);
+
+    const handleWalkLockChange = useCallback((locked) => {
+        setWalkLocked(locked);
     }, []);
 
     // ─── Theme classes ──────────────────────────────────────────
@@ -686,6 +695,8 @@ const DesignEditor = () => {
                                 collisions={collisions}
                                 darkMode={darkMode}
                                 onExitWalk={handleExitWalk}
+                                onWalkLockChange={handleWalkLockChange}
+                                showCeiling={showCeiling}
                             />
                         ) : (
                             <div className="h-full flex items-center justify-center">
@@ -717,33 +728,48 @@ const DesignEditor = () => {
                     {/* ── Walk Mode HUD Overlay ─────────────────────── */}
                     {viewMode === 'walk' && showWalkHud && (
                         <>
-                            {/* Crosshair */}
-                            <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
-                                <div className="w-1.5 h-1.5 rounded-full bg-white/70 ring-1 ring-black/30" />
-                            </div>
-
-                            {/* Controls hint — bottom centre */}
-                            <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 pointer-events-none">
-                                <div className="px-5 py-3 rounded-xl bg-black/60 backdrop-blur-sm text-white text-sm font-medium flex items-center gap-3 animate-[fadeIn_0.3s_ease-in-out]">
-                                    <span className="flex items-center gap-1">
-                                        <kbd className="px-1.5 py-0.5 rounded bg-white/20 text-xs">W</kbd>
-                                        <kbd className="px-1.5 py-0.5 rounded bg-white/20 text-xs">A</kbd>
-                                        <kbd className="px-1.5 py-0.5 rounded bg-white/20 text-xs">S</kbd>
-                                        <kbd className="px-1.5 py-0.5 rounded bg-white/20 text-xs">D</kbd>
-                                        <span className="ml-1">Move</span>
-                                    </span>
-                                    <span className="text-white/40">|</span>
-                                    <span>Mouse — Look around</span>
-                                    <span className="text-white/40">|</span>
-                                    <span>
-                                        <kbd className="px-1.5 py-0.5 rounded bg-white/20 text-xs">Shift</kbd> Sprint
-                                    </span>
-                                    <span className="text-white/40">|</span>
-                                    <span>
-                                        <kbd className="px-1.5 py-0.5 rounded bg-white/20 text-xs">Esc</kbd> Exit
-                                    </span>
+                            {/* Crosshair (only when locked) */}
+                            {walkLocked && (
+                                <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
+                                    <div className="w-1.5 h-1.5 rounded-full bg-white/70 ring-1 ring-black/30" />
                                 </div>
-                            </div>
+                            )}
+
+                            {/* Click-to-start prompt (shown before pointer lock) */}
+                            {!walkLocked && (
+                                <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none">
+                                    <div className="px-8 py-5 rounded-2xl bg-black/70 backdrop-blur-sm text-white text-center animate-[fadeIn_0.3s_ease-in-out]">
+                                        <div className="text-3xl mb-2">🖱️</div>
+                                        <p className="text-lg font-semibold mb-1">Click anywhere to start walking</p>
+                                        <p className="text-sm text-white/60">Your cursor will be captured for looking around</p>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Controls hint — bottom centre (only when locked) */}
+                            {walkLocked && (
+                                <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 pointer-events-none">
+                                    <div className="px-5 py-3 rounded-xl bg-black/60 backdrop-blur-sm text-white text-sm font-medium flex items-center gap-3 animate-[fadeIn_0.3s_ease-in-out]">
+                                        <span className="flex items-center gap-1">
+                                            <kbd className="px-1.5 py-0.5 rounded bg-white/20 text-xs">W</kbd>
+                                            <kbd className="px-1.5 py-0.5 rounded bg-white/20 text-xs">A</kbd>
+                                            <kbd className="px-1.5 py-0.5 rounded bg-white/20 text-xs">S</kbd>
+                                            <kbd className="px-1.5 py-0.5 rounded bg-white/20 text-xs">D</kbd>
+                                            <span className="ml-1">Move</span>
+                                        </span>
+                                        <span className="text-white/40">|</span>
+                                        <span>Mouse — Look around</span>
+                                        <span className="text-white/40">|</span>
+                                        <span>
+                                            <kbd className="px-1.5 py-0.5 rounded bg-white/20 text-xs">Shift</kbd> Sprint
+                                        </span>
+                                        <span className="text-white/40">|</span>
+                                        <span>
+                                            <kbd className="px-1.5 py-0.5 rounded bg-white/20 text-xs">Esc</kbd> Exit
+                                        </span>
+                                    </div>
+                                </div>
+                            )}
                         </>
                     )}
                 </div>
@@ -760,6 +786,8 @@ const DesignEditor = () => {
                     designName={designName}
                     onNameChange={setDesignName}
                     onChangeRoomLayout={handleChangeRoomLayout}
+                    showCeiling={showCeiling}
+                    onToggleCeiling={() => setShowCeiling((v) => !v)}
                 />
                 )}
             </div>

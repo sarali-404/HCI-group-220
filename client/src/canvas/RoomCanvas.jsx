@@ -99,21 +99,179 @@ const FurnitureMesh = ({ item, isSelected, onClick, onPointerDown, colliding, is
     );
 };
 
+// ─── Procedural floor texture generator ──────────────────────
+const generateFloorTexture = (material, color, size = 512) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+
+    // Base color fill
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, size, size);
+
+    switch (material) {
+        case 'tiles': {
+            const tileSize = size / 8;
+            // Draw tile grid lines
+            ctx.strokeStyle = 'rgba(0,0,0,0.15)';
+            ctx.lineWidth = 2;
+            for (let x = 0; x <= size; x += tileSize) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, size);
+                ctx.stroke();
+            }
+            for (let y = 0; y <= size; y += tileSize) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(size, y);
+                ctx.stroke();
+            }
+            // Subtle highlight on each tile
+            for (let x = 0; x < size; x += tileSize) {
+                for (let y = 0; y < size; y += tileSize) {
+                    const brightness = Math.random() * 15 - 7;
+                    ctx.fillStyle = `rgba(${brightness > 0 ? 255 : 0},${brightness > 0 ? 255 : 0},${brightness > 0 ? 255 : 0},${Math.abs(brightness) / 100})`;
+                    ctx.fillRect(x + 2, y + 2, tileSize - 4, tileSize - 4);
+                }
+            }
+            break;
+        }
+        case 'wood': {
+            // Wood plank lines
+            const plankWidth = size / 6;
+            for (let x = 0; x < size; x += plankWidth) {
+                // Plank edge
+                ctx.strokeStyle = 'rgba(0,0,0,0.2)';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, size);
+                ctx.stroke();
+                // Wood grain lines within plank
+                ctx.strokeStyle = 'rgba(0,0,0,0.06)';
+                ctx.lineWidth = 0.8;
+                for (let g = 0; g < 8; g++) {
+                    const gx = x + Math.random() * plankWidth;
+                    ctx.beginPath();
+                    ctx.moveTo(gx, 0);
+                    ctx.lineTo(gx + (Math.random() - 0.5) * 10, size);
+                    ctx.stroke();
+                }
+                // Slight color variation per plank
+                const v = Math.random() * 20 - 10;
+                ctx.fillStyle = `rgba(${v > 0 ? 255 : 0},${v > 0 ? 200 : 0},${0},${Math.abs(v) / 200})`;
+                ctx.fillRect(x + 1, 0, plankWidth - 2, size);
+            }
+            break;
+        }
+        case 'marble': {
+            // Marble veins
+            for (let i = 0; i < 15; i++) {
+                ctx.strokeStyle = `rgba(150,140,130,${0.1 + Math.random() * 0.15})`;
+                ctx.lineWidth = 0.5 + Math.random() * 2;
+                ctx.beginPath();
+                let px = Math.random() * size;
+                let py = Math.random() * size;
+                ctx.moveTo(px, py);
+                for (let j = 0; j < 8; j++) {
+                    px += (Math.random() - 0.5) * 120;
+                    py += (Math.random() - 0.5) * 120;
+                    ctx.quadraticCurveTo(
+                        px + (Math.random() - 0.5) * 60,
+                        py + (Math.random() - 0.5) * 60,
+                        px, py
+                    );
+                }
+                ctx.stroke();
+            }
+            break;
+        }
+        case 'carpet': {
+            // Carpet noise texture
+            for (let x = 0; x < size; x += 2) {
+                for (let y = 0; y < size; y += 2) {
+                    const noise = Math.random() * 25 - 12;
+                    ctx.fillStyle = `rgba(${noise > 0 ? 255 : 0},${noise > 0 ? 255 : 0},${noise > 0 ? 255 : 0},${Math.abs(noise) / 100})`;
+                    ctx.fillRect(x, y, 2, 2);
+                }
+            }
+            break;
+        }
+        case 'concrete': {
+            // Concrete speckle
+            for (let i = 0; i < 3000; i++) {
+                const x = Math.random() * size;
+                const y = Math.random() * size;
+                const r = Math.random() * 2;
+                ctx.fillStyle = `rgba(${Math.random() > 0.5 ? 180 : 80},${Math.random() > 0.5 ? 180 : 80},${Math.random() > 0.5 ? 180 : 80},${0.05 + Math.random() * 0.08})`;
+                ctx.beginPath();
+                ctx.arc(x, y, r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            break;
+        }
+        case 'cement':
+        default: {
+            // Subtle cement surface noise
+            for (let i = 0; i < 2000; i++) {
+                const x = Math.random() * size;
+                const y = Math.random() * size;
+                ctx.fillStyle = `rgba(${Math.random() > 0.5 ? 200 : 100},${Math.random() > 0.5 ? 190 : 100},${Math.random() > 0.5 ? 180 : 100},${0.03 + Math.random() * 0.05})`;
+                ctx.fillRect(x, y, 2 + Math.random() * 3, 2 + Math.random() * 3);
+            }
+            break;
+        }
+    }
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.wrapT = THREE.RepeatWrapping;
+    texture.repeat.set(2, 2);
+    return texture;
+};
+
 // ─── Room floor + walls (supports all shapes) ────────────────
-const Room = ({ roomData, is3D, isWalkMode }) => {
-    const { height, wallColor, floorColor } = roomData;
+const Room = ({ roomData, is3D, isWalkMode, showCeiling }) => {
+    const { height, wallColor, floorColor, floorMaterial } = roomData;
 
     const roomShape = useMemo(() => buildRoomShape(roomData), [roomData]);
     const floorGeometry = useMemo(() => new THREE.ShapeGeometry(roomShape), [roomShape]);
     const edgesGeometry = useMemo(() => new THREE.EdgesGeometry(floorGeometry), [floorGeometry]);
     const wallSegments = useMemo(() => getWallSegments(roomShape), [roomShape]);
 
+    // Generate procedural floor texture based on material type
+    const floorTexture = useMemo(
+        () => generateFloorTexture(floorMaterial || 'cement', floorColor || '#cccccc'),
+        [floorMaterial, floorColor]
+    );
+
+    // Material roughness / metalness per floor type
+    const floorMatProps = useMemo(() => {
+        switch (floorMaterial) {
+            case 'tiles':   return { roughness: 0.3, metalness: 0.05 };
+            case 'wood':    return { roughness: 0.6, metalness: 0.0 };
+            case 'marble':  return { roughness: 0.15, metalness: 0.05 };
+            case 'carpet':  return { roughness: 0.95, metalness: 0.0 };
+            case 'concrete': return { roughness: 0.85, metalness: 0.0 };
+            case 'cement':
+            default:        return { roughness: 0.75, metalness: 0.0 };
+        }
+    }, [floorMaterial]);
+
     return (
         <group>
             {/* Floor — ShapeGeometry lies in XY, rotate to XZ plane */}
             <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
                 <primitive attach="geometry" object={floorGeometry} />
-                <meshStandardMaterial color={floorColor} side={THREE.DoubleSide} />
+                <meshStandardMaterial
+                    map={floorTexture}
+                    color={floorColor}
+                    side={THREE.DoubleSide}
+                    roughness={floorMatProps.roughness}
+                    metalness={floorMatProps.metalness}
+                />
             </mesh>
 
             {/* Floor border / outline */}
@@ -151,11 +309,11 @@ const Room = ({ roomData, is3D, isWalkMode }) => {
                 );
             })}
 
-            {/* Ceiling (only in walk mode for enclosed feel) */}
-            {isWalkMode && (
+            {/* Ceiling (controlled by showCeiling toggle, always in walk mode) */}
+            {(showCeiling || isWalkMode) && is3D && (
                 <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, height, 0]}>
                     <primitive attach="geometry" object={floorGeometry} />
-                    <meshStandardMaterial color={wallColor} side={THREE.DoubleSide} transparent opacity={0.3} />
+                    <meshStandardMaterial color={wallColor} side={THREE.DoubleSide} transparent opacity={isWalkMode ? 0.35 : 0.25} />
                 </mesh>
             )}
         </group>
@@ -198,7 +356,7 @@ const CanvasCaptureHelper = ({ captureRef }) => {
 };
 
 // ─── Main Canvas Component ───────────────────────────────────
-const RoomCanvas = forwardRef(({ roomData, furnitureItems, selectedId, onSelectItem, onUpdateItemPosition, viewMode, collisions, darkMode, onExitWalk }, ref) => {
+const RoomCanvas = forwardRef(({ roomData, furnitureItems, selectedId, onSelectItem, onUpdateItemPosition, viewMode, collisions, darkMode, onExitWalk, onWalkLockChange, showCeiling }, ref) => {
     const is3D = viewMode !== '2d';
     const isWalkMode = viewMode === 'walk';
 
@@ -271,6 +429,7 @@ const RoomCanvas = forwardRef(({ roomData, furnitureItems, selectedId, onSelectI
                     roomData={roomData}
                     furnitureItems={furnitureItems}
                     onExit={onExitWalk}
+                    onLockChange={onWalkLockChange}
                 />
             )}
 
@@ -280,7 +439,7 @@ const RoomCanvas = forwardRef(({ roomData, furnitureItems, selectedId, onSelectI
             <directionalLight position={[-5, 5, -5]} intensity={isWalkMode ? 0.5 : 0.3} />
 
             {/* Room */}
-            <Room roomData={roomData} is3D={is3D} isWalkMode={isWalkMode} />
+            <Room roomData={roomData} is3D={is3D} isWalkMode={isWalkMode} showCeiling={showCeiling} />
 
             {/* Grid (2D mode only) */}
             {!is3D && (
