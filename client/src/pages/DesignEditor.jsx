@@ -272,6 +272,49 @@ const DesignEditor = () => {
     const [history, setHistory] = useState([]);
     const [future, setFuture] = useState([]);
 
+    // ─── Auto-save (debounced 2s after any change) ──────────────
+    const autoSaveTimer = useRef(null);
+    const isInitialLoad = useRef(true);
+
+    useEffect(() => {
+        // Skip auto-save on initial load / before room is configured
+        if (!roomData) return;
+        if (isInitialLoad.current) {
+            isInitialLoad.current = false;
+            return;
+        }
+
+        if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current);
+        autoSaveTimer.current = setTimeout(async () => {
+            if (saving) return;
+            setSaving(true);
+            try {
+                const payload = {
+                    name: designName || 'Untitled Design',
+                    roomData,
+                    furniture: furnitureItems.map(({ id, ...rest }) => rest),
+                };
+                if (savedDesignId) {
+                    await updateDesign(savedDesignId, payload);
+                } else {
+                    const { data } = await createDesign(payload);
+                    setSavedDesignId(data.design._id);
+                }
+                setSaveSuccess(true);
+                setTimeout(() => setSaveSuccess(false), 2000);
+            } catch (err) {
+                console.error('Auto-save failed:', err);
+            } finally {
+                setSaving(false);
+            }
+        }, 2000);
+
+        return () => {
+            if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current);
+        };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [furnitureItems, roomData, designName]);
+
     const userInitial = user?.email?.charAt(0)?.toUpperCase() || 'D';
 
     // ─── Load existing design ──────────────────────────────────
