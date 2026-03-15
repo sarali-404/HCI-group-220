@@ -57,21 +57,15 @@ export const exportPDF = (glCanvas, { designName, roomData, furnitureItems, is3D
     pdf.setTextColor(100, 100, 100);
     pdf.text(`View: ${is3D ? '3D Perspective' : '2D Floor Plan'}`, margin, 36);
 
-    // ── Room info box
+    // ── Room info (No Box)
     const infoX = margin;
     const infoY = 40;
-    const infoW = 75;
-    const infoH = 38;
+    const infoW = 85;
 
-    pdf.setFillColor(250, 248, 245);
-    pdf.setDrawColor(220, 215, 210);
-    pdf.setLineWidth(0.3);
-    pdf.roundedRect(infoX, infoY, infoW, infoH, 3, 3, 'FD');
-
-    pdf.setFontSize(8);
+    pdf.setFontSize(10);
     pdf.setFont('helvetica', 'bold');
     pdf.setTextColor(accentR, accentG, accentB);
-    pdf.text('Room Information', infoX + 4, infoY + 7);
+    pdf.text('Room Profile', infoX, infoY);
 
     pdf.setFont('helvetica', 'normal');
     pdf.setTextColor(darkR, darkG, darkB);
@@ -82,64 +76,106 @@ export const exportPDF = (glCanvas, { designName, roomData, furnitureItems, is3D
 
     const infoLines = [
         ['Shape', shape.charAt(0).toUpperCase() + shape.slice(1)],
-        ['Length', `${length} m`],
-        ['Width', `${width} m`],
-        ['Height', `${height} m`],
+        ['Dimensions', `${length}m × ${width}m`],
+        ['Ceiling Height', `${height}m`],
         ['Floor Area', `${(length * width).toFixed(1)} m²`],
     ];
 
+    pdf.setFontSize(8);
     infoLines.forEach(([label, value], i) => {
-        const ty = infoY + 14 + i * 6;
+        const ty = infoY + 8 + i * 5;
         pdf.setFont('helvetica', 'bold');
-        pdf.text(`${label}:`, infoX + 4, ty);
+        pdf.text(`${label}:`, infoX, ty);
         pdf.setFont('helvetica', 'normal');
-        pdf.text(value, infoX + 30, ty);
+        pdf.text(value, infoX + 25, ty);
     });
 
-    // ── Furniture legend
+    // ── Furniture List with Prices
     const legX = margin;
-    const legY = infoY + infoH + 6;
-    const legW = infoW;
+    const legY = infoY + 35;
 
     pdf.setFont('helvetica', 'bold');
-    pdf.setFontSize(8);
+    pdf.setFontSize(10);
     pdf.setTextColor(accentR, accentG, accentB);
-    pdf.text('Furniture List', legX, legY + 4);
+    pdf.text('Estimated Cost', legX, legY);
 
     pdf.setFont('helvetica', 'normal');
     pdf.setTextColor(darkR, darkG, darkB);
-    pdf.setFontSize(7.5);
+    pdf.setFontSize(8);
 
-    const uniqueItems = {};
-    furnitureItems.forEach((f) => {
-        uniqueItems[f.name] = (uniqueItems[f.name] || 0) + 1;
-    });
+    const groupedItems = furnitureItems.reduce((acc, item) => {
+        const existing = acc.find(i => i.name === item.name);
+        if (existing) {
+            existing.count += 1;
+            existing.totalPrice += (item.price || 0);
+        } else {
+            acc.push({
+                name: item.name,
+                width: item.width,
+                depth: item.depth,
+                height: item.height,
+                price: item.price || 0,
+                totalPrice: item.price || 0,
+                count: 1
+            });
+        }
+        return acc;
+    }, []);
 
     let legRow = 0;
-    Object.entries(uniqueItems).forEach(([name, count]) => {
-        const ty = legY + 10 + legRow * 5.5;
-        if (ty > pageH - margin) return; // overflow guard
-        pdf.setFillColor(accentR, accentG, accentB);
-        pdf.circle(legX + 2, ty - 1.5, 1, 'F');
-        pdf.text(`${name}  ×${count}`, legX + 5, ty);
+    let grandTotal = 0;
+
+    groupedItems.forEach((item) => {
+        const ty = legY + 8 + legRow * 8;
+        if (ty > pageH - 25) return; // overflow guard
+        
+        // Item Name & Quantity
+        pdf.setFontSize(8);
+        pdf.setFont('helvetica', 'normal');
+        pdf.setTextColor(darkR, darkG, darkB);
+        pdf.text(`${item.name} ${item.count > 1 ? `x ${item.count}` : ''}`, legX, ty);
+        
+        // Dimensions
+        if (item.width && item.depth && item.height) {
+            pdf.setFontSize(6.5);
+            pdf.setTextColor(140, 140, 140);
+            const dimText = `${item.width}m × ${item.depth}m × ${item.height}m`;
+            pdf.text(dimText, legX, ty + 3.5);
+        }
+        
+        // Price
+        pdf.setFontSize(8);
+        pdf.setTextColor(darkR, darkG, darkB);
+        const priceStr = item.totalPrice > 0 ? `LKR ${item.totalPrice.toLocaleString()}` : 'Free';
+        pdf.text(priceStr, legX + infoW - 5, ty, { align: 'right' });
+        
+        grandTotal += item.totalPrice;
         legRow++;
     });
 
-    if (furnitureItems.length === 0) {
+    if (groupedItems.length === 0) {
         pdf.setTextColor(150, 150, 150);
-        pdf.text('No furniture placed', legX + 5, legY + 10);
+        pdf.setFontSize(8);
+        pdf.text('No furniture placed', legX, legY + 8);
+    } else {
+        // Draw total line
+        const totalY = legY + 10 + legRow * 8;
+        pdf.setDrawColor(220, 220, 220);
+        pdf.setLineWidth(0.2);
+        pdf.line(legX, totalY - 4, legX + infoW - 5, totalY - 4);
+        
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFontSize(8);
+        pdf.setTextColor(accentR, accentG, accentB);
+        pdf.text('Total', legX, totalY);
+        pdf.text(`LKR ${grandTotal.toLocaleString()}`, legX + infoW - 5, totalY, { align: 'right' });
     }
 
     // ── Canvas screenshot
     const imgData = glCanvas.toDataURL('image/png');
-    const imgX = margin + infoW + 8;
+    const imgX = margin + infoW + 5;
     const imgW = pageW - imgX - margin;
     const imgH = pageH - 30 - margin; // top=30, bottom margin
-
-    // Draw a subtle frame behind the image
-    pdf.setFillColor(240, 235, 228);
-    pdf.setDrawColor(200, 190, 180);
-    pdf.roundedRect(imgX - 1, 29, imgW + 2, imgH + 2, 2, 2, 'FD');
 
     pdf.addImage(imgData, 'PNG', imgX, 30, imgW, imgH, undefined, 'FAST');
 
