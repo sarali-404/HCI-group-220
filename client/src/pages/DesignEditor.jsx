@@ -869,6 +869,7 @@ const DesignEditor = () => {
                     onToggleCeiling={() => setShowCeiling((v) => !v)}
                     lightConfig={lightConfig}
                     onLightChange={setLightConfig}
+                    is3D={is3D}
                 />
                 )}
             </div>

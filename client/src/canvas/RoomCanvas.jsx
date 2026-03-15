@@ -1,6 +1,6 @@
 import { useRef, useMemo, useState, forwardRef, useImperativeHandle } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
-import { OrbitControls, OrthographicCamera, PerspectiveCamera, Grid } from '@react-three/drei';
+import { OrbitControls, OrthographicCamera, PerspectiveCamera, Grid, Text, Line } from '@react-three/drei';
 import * as THREE from 'three';
 import FurnitureModel from './FurnitureModels';
 import FirstPersonControls from './FirstPersonControls';
@@ -9,7 +9,7 @@ import { buildRoomShape, getWallSegments } from '../utils/roomUtils';
 // Wall segments are now imported from roomUtils
 
 // ─── Single furniture mesh ───────────────────────────────────
-const FurnitureMesh = ({ item, isSelected, onClick, onPointerDown, colliding, is3D, isWalkMode }) => {
+const FurnitureMesh = ({ item, isSelected, onClick, onPointerDown, colliding, is3D, isWalkMode, darkMode }) => {
     const w = item.width * item.scale;
     const h = item.height * item.scale;
     const d = item.depth * item.scale;
@@ -42,10 +42,26 @@ const FurnitureMesh = ({ item, isSelected, onClick, onPointerDown, colliding, is
             ) : (
                 <group>
                     {/* Basic box footprint */}
-                    <mesh position={[0, 0.01, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-                        <planeGeometry args={[w, d]} />
-                        <meshBasicMaterial color={color} transparent opacity={0.4} />
-                    </mesh>
+                    {item.category !== 'Architecture' && (
+                        <mesh position={[0, 0.01, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+                            <planeGeometry args={[w, d]} />
+                            <meshBasicMaterial color={color} transparent opacity={0.4} />
+                        </mesh>
+                    )}
+                    
+                    {/* Furniture Dimensions (2D Blueprint) */}
+                    {item.category !== 'Architecture' && (
+                        <Text
+                            position={[0, 0.02, 0]}
+                            rotation={[-Math.PI / 2, 0, 0]}
+                            fontSize={Math.max(0.1, Math.min(w, d) * 0.25)}
+                            color={darkMode ? "#aaaaaa" : "#333333"}
+                            anchorX="center"
+                            anchorY="middle"
+                        >
+                            {`${w.toFixed(2)}m x ${d.toFixed(2)}m`}
+                        </Text>
+                    )}
                     
                     {/* Architectural 2D symbols */}
                     {item.category === 'Architecture' && (
@@ -233,7 +249,7 @@ const generateFloorTexture = (material, color, size = 512) => {
 };
 
 // ─── Room floor + walls (supports all shapes) ────────────────
-const Room = ({ roomData, is3D, isWalkMode, showCeiling }) => {
+const Room = ({ roomData, is3D, isWalkMode, showCeiling, darkMode }) => {
     const { height, wallColor, floorColor, floorMaterial } = roomData;
 
     const roomShape = useMemo(() => buildRoomShape(roomData), [roomData]);
@@ -263,22 +279,89 @@ const Room = ({ roomData, is3D, isWalkMode, showCeiling }) => {
     return (
         <group>
             {/* Floor — ShapeGeometry lies in XY, rotate to XZ plane */}
-            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
+            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, is3D ? 0 : -0.01, 0]} receiveShadow={is3D}>
                 <primitive attach="geometry" object={floorGeometry} />
-                <meshStandardMaterial
-                    map={floorTexture}
-                    color={floorColor}
-                    side={THREE.DoubleSide}
-                    roughness={floorMatProps.roughness}
-                    metalness={floorMatProps.metalness}
-                />
+                {is3D ? (
+                    <meshStandardMaterial
+                        map={floorTexture}
+                        color={floorColor}
+                        side={THREE.DoubleSide}
+                        roughness={floorMatProps.roughness}
+                        metalness={floorMatProps.metalness}
+                    />
+                ) : (
+                    <meshBasicMaterial color={darkMode ? "#111111" : "#ffffff"} side={THREE.DoubleSide} />
+                )}
             </mesh>
 
             {/* Floor border / outline */}
             <lineSegments position={[0, 0.01, 0]} rotation={[-Math.PI / 2, 0, 0]}>
                 <primitive attach="geometry" object={edgesGeometry} />
-                <lineBasicMaterial color="#888888" />
+                <lineBasicMaterial color={is3D ? "#888888" : (darkMode ? "#ffffff" : "#000000")} linewidth={is3D ? 1 : 2} />
             </lineSegments>
+
+            {/* Room Dimensions (2D Blueprint) */}
+            {!is3D && wallSegments.map((seg, i) => {
+                const [a, b] = seg;
+                const ax = a.x, az = -a.y;
+                const bx = b.x, bz = -b.y;
+                
+                const cx = (ax + bx) / 2;
+                const cz = (az + bz) / 2;
+                const length = Math.sqrt((bx - ax) ** 2 + (bz - az) ** 2);
+                const angle = Math.atan2(bz - az, bx - ax);
+
+                // Calculate a normal vector that always points AWAY from the room's center (0,0)
+                // The vector from center to the midpoint of the wall segment is (cx, cz)
+                let nx = Math.cos(angle - Math.PI / 2);
+                let nz = Math.sin(angle - Math.PI / 2);
+                
+                // If dot product with (cx, cz) is negative, flip the normal
+                if (nx * cx + nz * cz < 0) {
+                    nx = -nx;
+                    nz = -nz;
+                }
+
+                const textOffset = 1.2;
+                const lineOffset = 0.9;
+                
+                const textX = cx + nx * textOffset;
+                const textZ = cz + nz * textOffset;
+
+                const linePA = [ax + nx * lineOffset, 0.02, az + nz * lineOffset];
+                const linePB = [bx + nx * lineOffset, 0.02, bz + nz * lineOffset];
+
+                // small ticks at the ends
+                const tickA1 = [ax + nx * (lineOffset - 0.1), 0.02, az + nz * (lineOffset - 0.1)];
+                const tickA2 = [ax + nx * (lineOffset + 0.1), 0.02, az + nz * (lineOffset + 0.1)];
+                const tickB1 = [bx + nx * (lineOffset - 0.1), 0.02, bz + nz * (lineOffset - 0.1)];
+                const tickB2 = [bx + nx * (lineOffset + 0.1), 0.02, bz + nz * (lineOffset + 0.1)];
+
+                // Calculate the text rotation so it aligns with the wall and reads upright
+                let textRot = Math.atan2(nz, nx) + Math.PI / 2;
+                // keep text upright
+                if (textRot > Math.PI / 2 || textRot < -Math.PI / 2) {
+                    textRot += Math.PI;
+                }
+
+                return (
+                    <group key={`dim-${i}`}>
+                        <Text
+                            position={[textX, 0.02, textZ]}
+                            rotation={[-Math.PI / 2, 0, textRot]}
+                            fontSize={0.4}
+                            color={darkMode ? "#aaaaaa" : "#333333"}
+                            anchorX="center"
+                            anchorY="middle"
+                        >
+                            {`${length.toFixed(2)}m`}
+                        </Text>
+                        <Line points={[linePA, linePB]} color={darkMode ? "#777777" : "#888888"} lineWidth={1} />
+                        <Line points={[tickA1, tickA2]} color={darkMode ? "#777777" : "#888888"} lineWidth={1} />
+                        <Line points={[tickB1, tickB2]} color={darkMode ? "#777777" : "#888888"} lineWidth={1} />
+                    </group>
+                );
+            })}
 
             {/* Walls (only in 3D mode) — one wall plane per segment */}
             {is3D && wallSegments.map((seg, i) => {
@@ -388,7 +471,7 @@ const RoomCanvas = forwardRef(({ roomData, furnitureItems, selectedId, onSelectI
             shadows
             gl={{ preserveDrawingBuffer: true }}
             onPointerMissed={isWalkMode ? undefined : () => onSelectItem(null)}
-            style={{ background: is3D ? (darkMode ? '#1a1a1a' : '#d9d5cf') : (darkMode ? '#111111' : '#e8e4de') }}
+            style={{ background: is3D ? (darkMode ? '#1a1a1a' : '#d9d5cf') : (darkMode ? '#1a1a1a' : '#ffffff') }}
         >
             <CanvasCaptureHelper captureRef={ref} />
             {/* 2D camera (top-down orthographic) */}
@@ -421,6 +504,10 @@ const RoomCanvas = forwardRef(({ roomData, furnitureItems, selectedId, onSelectI
                 />
             )}
 
+            {/* 2D mode controls (zoom and pan only) */}
+            {!is3D && <OrbitControls makeDefault enablePan enableRotate={false} enabled={!isDragging} target={[0, 0, 0]} />}
+
+            {/* 3D mode controls */}
             {is3D && !isWalkMode && <OrbitControls makeDefault enablePan enabled={!isDragging} target={[0, 0, 0]} />}
 
             {/* First-person controls (walk mode only) */}
@@ -434,7 +521,7 @@ const RoomCanvas = forwardRef(({ roomData, furnitureItems, selectedId, onSelectI
             )}
 
             {/* Lighting — configurable sunlight */}
-            {(() => {
+            {is3D && (() => {
                 const cfg = lightConfig || { direction: 45, elevation: 55, intensity: 1.0, color: '#ffffff', ambient: 0.5 };
                 const dist = Math.max(roomData.length, roomData.width) * 1.5;
                 const dirRad = (cfg.direction * Math.PI) / 180;
@@ -473,7 +560,7 @@ const RoomCanvas = forwardRef(({ roomData, furnitureItems, selectedId, onSelectI
             })()}
 
             {/* Room */}
-            <Room roomData={roomData} is3D={is3D} isWalkMode={isWalkMode} showCeiling={showCeiling} />
+            <Room roomData={roomData} is3D={is3D} isWalkMode={isWalkMode} showCeiling={showCeiling} darkMode={darkMode} />
 
             {/* Grid (2D mode only) */}
             {!is3D && (
@@ -497,6 +584,7 @@ const RoomCanvas = forwardRef(({ roomData, furnitureItems, selectedId, onSelectI
                     colliding={!isWalkMode && collisions.has(item.id)}
                     is3D={is3D}
                     isWalkMode={isWalkMode}
+                    darkMode={darkMode}
                     onClick={() => onSelectItem(item.id)}
                     onPointerDown={(e) => handlePointerDown(e, item.id)}
                 />
