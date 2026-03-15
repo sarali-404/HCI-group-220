@@ -9,7 +9,8 @@ import RoomCanvas from '../canvas/RoomCanvas';
 import { createDesign, updateDesign, getDesignById } from '../services/api';
 import { exportPNG, exportPDF } from '../utils/exportDesign';
 import { buildRoomShape, getWallSegments, getNearestPointOnSegment } from '../utils/roomUtils';
-import { LuPlus, LuDownload } from 'react-icons/lu';
+import { LuPlus, LuDownload, LuShoppingCart } from 'react-icons/lu';
+import CostModal from '../components/CostModal';
 
 // ─── Generate unique ID ──────────────────────────────────────
 let _uid = 0;
@@ -249,6 +250,7 @@ const DesignEditor = () => {
     const [savedDesignId, setSavedDesignId] = useState(designId || null);
     const [showNewDesignConfirm, setShowNewDesignConfirm] = useState(false);
     const [showExportModal, setShowExportModal] = useState(false);
+    const [showCostModal, setShowCostModal] = useState(false);
     const [showCeiling, setShowCeiling] = useState(false);
     const [lightConfig, setLightConfig] = useState({
         direction: 45,      // degrees, 0 = North
@@ -342,6 +344,7 @@ const DesignEditor = () => {
                         color: f.color || '#8B7355',
                         material: f.material || 'wood',
                         category: f.category || 'Tables',
+                        price: f.price || 0,
                     }));
                     dispatch({ type: 'LOAD', payload: items });
                 } catch (err) {
@@ -403,6 +406,7 @@ const DesignEditor = () => {
                 color: catalogItem.color,
                 material: 'wood',
                 category: catalogItem.category,
+                price: catalogItem.price || 0,
             },
         });
         showToast(`✓ ${catalogItem.name} added`);
@@ -602,8 +606,31 @@ const DesignEditor = () => {
                         </h1>
                     </div>
 
-                    {/* Right — new design btn + export + theme toggle + profile */}
+                    {/* Right — new design btn + export + cost + theme toggle + profile */}
                     <div className="flex items-center gap-3">
+                        {/* Cost Modal Trigger */}
+                        <div className="relative">
+                            <button
+                                onClick={() => setShowCostModal(!showCostModal)}
+                                title="Check Cost"
+                                className={`px-4 h-10 rounded-full flex items-center gap-2 border font-medium transition-all cursor-pointer ${
+                                    darkMode 
+                                        ? 'bg-[#333] border-[#444] hover:bg-[#3a3a3a] text-white' 
+                                        : 'bg-[#B87A4B] border-[#B87A4B] hover:bg-[#a56b3f] text-white'
+                                }`}
+                            >
+                                <LuShoppingCart className="w-4 h-4" />
+                                <span className="text-sm">Check Cost</span>
+                            </button>
+                            {showCostModal && (
+                                <CostModal 
+                                    furnitureItems={furnitureItems} 
+                                    darkMode={darkMode} 
+                                    onClose={() => setShowCostModal(false)} 
+                                />
+                            )}
+                        </div>
+
                         {/* Create New Design Button */}
                         <button
                             onClick={handleNewDesignClick}

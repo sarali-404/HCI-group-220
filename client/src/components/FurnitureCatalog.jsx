@@ -151,6 +151,7 @@ const FurnitureCatalog = ({ onAddFurniture, darkMode }) => {
                                                     <div className="flex-1 min-w-0">
                                                         <p className={`text-sm font-medium truncate ${text}`}>{item.name}</p>
                                                         <p className={`text-[10px] ${subtext}`}>{item.defaultWidth}×{item.defaultDepth}×{item.defaultHeight}m</p>
+                                                        {item.price > 0 && <p className={`text-xs mt-0.5 font-semibold text-[#B87A4B]`}>LKR {item.price.toLocaleString()}</p>}
                                                     </div>
                                                     <button
                                                         onClick={(e) => { e.stopPropagation(); onAddFurniture(item); }}
