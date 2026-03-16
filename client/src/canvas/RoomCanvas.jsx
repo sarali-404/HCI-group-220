@@ -568,10 +568,13 @@ const RoomCanvas = forwardRef(({ roomData, furnitureItems, selectedId, onSelectI
                     position={[0, 0.005, 0]}
                     args={[roomData.length, roomData.width]}
                     cellSize={1}
-                    cellColor={darkMode ? '#333' : '#bbb'}
-                    sectionSize={0}
+                    cellThickness={0.9}
+                    cellColor={darkMode ? '#5f5f5f' : '#b3ada5'}
+                    sectionSize={5}
+                    sectionThickness={1.6}
+                    sectionColor={darkMode ? '#9a9a9a' : '#6f6a63'}
                     infiniteGrid={false}
-                    fadeDistance={50}
+                    fadeStrength={0}
                 />
             )}
 

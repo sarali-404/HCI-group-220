@@ -104,7 +104,7 @@ const FurnitureCatalog = ({ onAddFurniture, darkMode }) => {
                 )}
             </div>
 
-            <div className="flex-1 overflow-y-auto px-2 pb-4 mt-1">
+            <div className={`flex-1 overflow-y-auto px-2 pb-4 mt-1 ${darkMode ? 'catalog-scroll-dark' : 'catalog-scroll-light'}`}>
                 {Object.keys(filteredFurniture).length === 0 ? (
                     <div className={`text-center py-8 ${subtext}`}>
                         <LuSearch className="w-8 h-8 mx-auto mb-2 opacity-40" />

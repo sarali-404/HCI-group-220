@@ -95,7 +95,7 @@ const TransformPanel = ({ selectedItem, onUpdate, onSave, saving, saveSuccess, d
                     />
                 </div>
 
-                {/* Change Room Layout button */}
+                {/* Change Room Configuration button */}
                 <button
                     onClick={onChangeRoomLayout}
                     className={`w-full flex items-center justify-center gap-2 py-2.5 text-sm rounded-lg border transition cursor-pointer ${darkMode
@@ -104,7 +104,7 @@ const TransformPanel = ({ selectedItem, onUpdate, onSave, saving, saveSuccess, d
                         }`}
                 >
                     <LuLayoutGrid className="w-4 h-4" />
-                    Change Room Layout
+                    Room Configuration
                 </button>
 
                 {is3D && (

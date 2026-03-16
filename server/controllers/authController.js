@@ -8,6 +8,74 @@ const generateToken = (userId) => {
     });
 };
 
+const deriveNameFromEmail = (email) => {
+    const local = (email.split('@')[0] || 'designer').replace(/[._-]+/g, ' ').trim();
+    if (!local) return 'Designer';
+    return local
+        .split(' ')
+        .filter(Boolean)
+        .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+        .join(' ');
+};
+
+// ─── POST /api/auth/register ─────────────────────────────────
+export const registerUser = async (req, res) => {
+    try {
+        const { email, password } = req.body;
+
+        if (!email || !password) {
+            return res.status(400).json({
+                success: false,
+                message: 'Please provide both email and password.',
+            });
+        }
+
+        const normalizedEmail = email.toLowerCase().trim();
+        const trimmedPassword = String(password).trim();
+
+        if (trimmedPassword.length < 6) {
+            return res.status(400).json({
+                success: false,
+                message: 'Password must be at least 6 characters long.',
+            });
+        }
+
+        const existing = await User.findOne({ email: normalizedEmail });
+        if (existing) {
+            return res.status(409).json({
+                success: false,
+                message: 'An account with this email already exists.',
+            });
+        }
+
+        const user = await User.create({
+            name: deriveNameFromEmail(normalizedEmail),
+            email: normalizedEmail,
+            password: trimmedPassword,
+            role: 'designer',
+        });
+
+        const token = generateToken(user._id);
+
+        return res.status(201).json({
+            success: true,
+            token,
+            user: {
+                id: user._id,
+                name: user.name,
+                email: user.email,
+                role: user.role,
+            },
+        });
+    } catch (error) {
+        console.error('Register error:', error.message);
+        return res.status(500).json({
+            success: false,
+            message: 'Server error. Please try again later.',
+        });
+    }
+};
+
 // ─── POST /api/auth/login ────────────────────────────────────
 export const loginUser = async (req, res) => {
     try {

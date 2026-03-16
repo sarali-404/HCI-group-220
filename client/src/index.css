@@ -47,3 +47,50 @@ body {
     transform: translateY(0);
   }
 }
+
+/* Furniture catalog scrollbar themes */
+.catalog-scroll-light {
+  scrollbar-color: #c8c2b9 #f1ede7;
+  scrollbar-width: thin;
+}
+
+.catalog-scroll-light::-webkit-scrollbar {
+  width: 10px;
+}
+
+.catalog-scroll-light::-webkit-scrollbar-track {
+  background: #f1ede7;
+}
+
+.catalog-scroll-light::-webkit-scrollbar-thumb {
+  background: #c8c2b9;
+  border-radius: 9999px;
+  border: 2px solid #f1ede7;
+}
+
+.catalog-scroll-light::-webkit-scrollbar-thumb:hover {
+  background: #b8b1a7;
+}
+
+.catalog-scroll-dark {
+  scrollbar-color: #575757 #232323;
+  scrollbar-width: thin;
+}
+
+.catalog-scroll-dark::-webkit-scrollbar {
+  width: 10px;
+}
+
+.catalog-scroll-dark::-webkit-scrollbar-track {
+  background: #232323;
+}
+
+.catalog-scroll-dark::-webkit-scrollbar-thumb {
+  background: #575757;
+  border-radius: 9999px;
+  border: 2px solid #232323;
+}
+
+.catalog-scroll-dark::-webkit-scrollbar-thumb:hover {
+  background: #666666;
+}

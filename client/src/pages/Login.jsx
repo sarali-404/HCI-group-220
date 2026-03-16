@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { loginUser } from '../services/api';
+import { loginUser, registerUser } from '../services/api';
 
 const Login = () => {
     const navigate = useNavigate();
@@ -9,6 +9,8 @@ const Login = () => {
 
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [confirmPassword, setConfirmPassword] = useState('');
+    const [mode, setMode] = useState('login'); // 'login' | 'register'
     const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
@@ -16,8 +18,7 @@ const Login = () => {
 
     // If already authenticated, redirect
     if (isAuthenticated) {
-        navigate('/dashboard', { replace: true });
-        return null;
+        return <Navigate to="/dashboard" replace />;
     }
 
     const triggerShake = () => {
@@ -36,10 +37,24 @@ const Login = () => {
             return;
         }
 
+        if (mode === 'register' && password.trim().length < 6) {
+            setError('Password must be at least 6 characters long.');
+            triggerShake();
+            return;
+        }
+
+        if (mode === 'register' && password !== confirmPassword) {
+            setError('Passwords do not match.');
+            triggerShake();
+            return;
+        }
+
         setLoading(true);
 
         try {
-            const { data } = await loginUser(email, password);
+            const { data } = mode === 'register'
+                ? await registerUser(email, password)
+                : await loginUser(email, password);
 
             if (data.success) {
                 login(data.user, data.token);
@@ -79,7 +94,7 @@ const Login = () => {
                         }`}
                 >
                     {/* Brand */}
-                    <div className="text-center mb-10">
+                    <div className="text-center mb-12">
                         <h1 className="text-5xl font-bold italic text-[#B87A4B]" style={{ fontFamily: "'Georgia', 'Times New Roman', serif" }}>
                             Vizo
                         </h1>
@@ -90,7 +105,7 @@ const Login = () => {
 
                     {/* Error Alert */}
                     {error && (
-                        <div className="mb-6 flex items-center gap-3 px-4 py-3 rounded-lg bg-red-50 border border-red-200 animate-[fadeIn_0.3s_ease-in-out]">
+                        <div className="mb-7 flex items-center gap-3 px-4 py-3 rounded-lg bg-red-50 border border-red-200 animate-[fadeIn_0.3s_ease-in-out]">
                             <svg
                                 className="w-5 h-5 text-red-500 shrink-0"
                                 fill="none"
@@ -109,12 +124,12 @@ const Login = () => {
                     )}
 
                     {/* Form */}
-                    <form onSubmit={handleSubmit} className="space-y-5">
+                    <form onSubmit={handleSubmit} className="space-y-4">
                         {/* Email */}
                         <div>
                             <label
                                 htmlFor="email"
-                                className="block text-sm font-medium text-[#3d3a36] mb-2"
+                                className="block text-sm font-medium text-[#3d3a36] mb-1.5"
                             >
                                 Email Address
                             </label>
@@ -138,7 +153,7 @@ const Login = () => {
                         <div>
                             <label
                                 htmlFor="password"
-                                className="block text-sm font-medium text-[#3d3a36] mb-2"
+                                className="block text-sm font-medium text-[#3d3a36] mb-1.5"
                             >
                                 Password
                             </label>
@@ -146,7 +161,7 @@ const Login = () => {
                                 <input
                                     id="password"
                                     type={showPassword ? 'text' : 'password'}
-                                    autoComplete="current-password"
+                                    autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
                                     value={password}
                                     onChange={(e) => {
                                         setPassword(e.target.value);
@@ -175,44 +190,78 @@ const Login = () => {
                                     )}
                                 </button>
                             </div>
+
+                            {/* Forgot Password link */}
+                            {mode === 'login' && (
+                                <div className="flex justify-end mt-1.5">
+                                    <button
+                                        type="button"
+                                        className="text-sm text-[#B87A4B] hover:text-[#9a6540] transition-colors cursor-pointer"
+                                        onClick={() => {
+                                            /* TODO: navigate to forgot-password */
+                                        }}
+                                    >
+                                        Forgot Password?
+                                    </button>
+                                </div>
+                            )}
                         </div>
 
-                        {/* Forgot Password link */}
-                        <div className="flex justify-end">
+                        {/* Re-enter Password (register mode) */}
+                        {mode === 'register' && (
+                            <div>
+                                <label
+                                    htmlFor="confirmPassword"
+                                    className="block text-sm font-medium text-[#3d3a36] mb-1.5"
+                                >
+                                    Re-enter Password
+                                </label>
+                                <input
+                                    id="confirmPassword"
+                                    type={showPassword ? 'text' : 'password'}
+                                    autoComplete="new-password"
+                                    value={confirmPassword}
+                                    onChange={(e) => {
+                                        setConfirmPassword(e.target.value);
+                                        if (error) setError('');
+                                    }}
+                                    disabled={loading}
+                                    placeholder="••••••••"
+                                    className="w-full px-4 py-3.5 rounded-lg bg-white border border-[#d4cfc9] text-[#3d3a36] placeholder-[#b0a89e] focus:outline-none focus:ring-2 focus:ring-[#B87A4B]/30 focus:border-[#B87A4B]/50 transition-all duration-200 disabled:opacity-50"
+                                />
+                            </div>
+                        )}
+
+                        {/* Actions */}
+                        <div className={`space-y-3 ${mode === 'register' ? 'pt-7' : 'pt-5'}`}>
+                            <button
+                                type="submit"
+                                disabled={loading}
+                                className="w-full py-3.5 rounded-lg bg-[#B87A4B] hover:bg-[#a56b3f] active:bg-[#9a6540] text-white font-semibold transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-sm"
+                            >
+                                {loading ? (
+                                    <>
+                                        <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                                        {mode === 'register' ? 'Creating account...' : 'Logging in...'}
+                                    </>
+                                ) : (
+                                    mode === 'register' ? 'Create Designer Account' : 'Login'
+                                )}
+                            </button>
+
                             <button
                                 type="button"
-                                className="text-sm text-[#B87A4B] hover:text-[#9a6540] transition-colors cursor-pointer"
+                                disabled={loading}
                                 onClick={() => {
-                                    /* TODO: navigate to forgot-password */
+                                    setMode((prev) => (prev === 'login' ? 'register' : 'login'));
+                                    setError('');
                                 }}
+                                className="w-full py-3.5 rounded-lg border-2 border-[#B87A4B] text-[#B87A4B] font-semibold transition-all duration-200 cursor-pointer hover:bg-[#B87A4B]/5 disabled:opacity-50 disabled:cursor-not-allowed"
                             >
-                                Forgot Password?
+                                {mode === 'login' ? 'Create a New Account' : 'Back to Login'}
                             </button>
                         </div>
-
-                        {/* Submit */}
-                        <button
-                            type="submit"
-                            disabled={loading}
-                            className="w-full py-3.5 rounded-lg bg-[#B87A4B] hover:bg-[#a56b3f] active:bg-[#9a6540] text-white font-semibold transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-sm"
-                        >
-                            {loading ? (
-                                <>
-                                    <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                                    Signing in...
-                                </>
-                            ) : (
-                                'Sign In'
-                            )}
-                        </button>
                     </form>
-
-                    {/* Footer */}
-                    <p className="mt-10 text-center text-[#b0a89e] text-xs">
-                        Account provided by your organization.
-                        <br />
-                        Contact your admin if you need access.
-                    </p>
                 </div>
             </div>
         </div>

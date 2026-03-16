@@ -22,6 +22,9 @@ api.interceptors.request.use((config) => {
 export const loginUser = (email, password) =>
     api.post('/auth/login', { email, password });
 
+export const registerUser = (email, password) =>
+    api.post('/auth/register', { email, password });
+
 export const getMe = () => api.get('/auth/me');
 
 // ─── Furniture ───────────────────────────────────────────────

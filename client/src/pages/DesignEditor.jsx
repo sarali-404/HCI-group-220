@@ -225,6 +225,24 @@ const ConfirmNewDesignModal = ({ darkMode, onSaveAndNew, onDiscardAndNew, onCanc
     );
 };
 
+// ─── Delete Confirmation Modal ───────────────────────────────
+const ConfirmDeleteModal = ({ darkMode, onConfirm, onCancel }) => {
+    const bg = darkMode ? 'bg-[#2a2a2a]' : 'bg-white';
+    const subtext = darkMode ? 'text-gray-400' : 'text-[#9b9590]';
+    return (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm">
+            <div className={`w-full max-w-sm rounded-2xl shadow-2xl p-6 ${bg} animate-[fadeIn_0.2s_ease-in-out]`}>
+                <h3 className={`text-lg font-bold mb-2 text-red-500`} style={{ fontFamily: "'Georgia', serif" }}>Delete Item?</h3>
+                <p className={`text-sm mb-5 ${subtext}`}>Are you sure you want to remove this item from your design? This cannot be undone easily.</p>
+                <div className="flex gap-3">
+                    <button onClick={onCancel} className={`flex-1 py-2.5 rounded-lg border transition-colors cursor-pointer text-sm font-medium ${darkMode ? 'border-[#444] text-gray-400 hover:bg-[#333]' : 'border-[#d4cfc9] text-[#9b9590] hover:bg-[#f5f1eb]'}`}>Cancel</button>
+                    <button onClick={onConfirm} className="flex-1 py-2.5 rounded-lg bg-red-500 hover:bg-red-600 text-white font-semibold transition cursor-pointer text-sm">Delete</button>
+                </div>
+            </div>
+        </div>
+    );
+};
+
 // ═══════════════════════════════════════════════════════════════
 //  MAIN EDITOR COMPONENT
 // ═══════════════════════════════════════════════════════════════
@@ -251,6 +269,8 @@ const DesignEditor = () => {
     const [showNewDesignConfirm, setShowNewDesignConfirm] = useState(false);
     const [showExportModal, setShowExportModal] = useState(false);
     const [showCostModal, setShowCostModal] = useState(false);
+    const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+    const [copiedItem, setCopiedItem] = useState(null);
     const [showCeiling, setShowCeiling] = useState(false);
     const [lightConfig, setLightConfig] = useState({
         direction: 45,      // degrees, 0 = North
@@ -273,6 +293,12 @@ const DesignEditor = () => {
     // Undo / Redo stacks
     const [history, setHistory] = useState([]);
     const [future, setFuture] = useState([]);
+
+    // Snapshot for undo/redo
+    const pushHistory = useCallback(() => {
+        setHistory((prev) => [...prev, JSON.parse(JSON.stringify(furnitureItems))]);
+        setFuture([]);
+    }, [furnitureItems]);
 
     // ─── Auto-save (debounced 2s after any change) ──────────────
     const autoSaveTimer = useRef(null);
@@ -317,6 +343,63 @@ const DesignEditor = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [furnitureItems, roomData, designName]);
 
+    // ─── Keyboard Shortcuts ─────────────────────────────────────
+    useEffect(() => {
+        const handleKeyDown = (e) => {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || showDeleteConfirm) return;
+
+            if (e.key.toLowerCase() === 'z' && (e.metaKey || e.ctrlKey)) {
+                e.preventDefault();
+                if (e.shiftKey) redo(); else undo();
+                return;
+            }
+
+            if (e.key.toLowerCase() === 'y' && (e.metaKey || e.ctrlKey)) {
+                e.preventDefault();
+                redo();
+                return;
+            }
+
+            if (e.key.toLowerCase() === 'c' && (e.metaKey || e.ctrlKey)) {
+                if (selectedId) {
+                    const item = furnitureItems.find(f => f.id === selectedId);
+                    if (item) {
+                        // eslint-disable-next-line no-unused-vars
+                        const { id, ...rest } = item;
+                        setCopiedItem(rest);
+                        showToast(`✓ Copied ${item.name}`);
+                    }
+                }
+                return;
+            }
+
+            if (e.key.toLowerCase() === 'v' && (e.metaKey || e.ctrlKey)) {
+                if (copiedItem && roomData) {
+                    pushHistory();
+                    dispatch({
+                        type: 'ADD',
+                        payload: {
+                            ...copiedItem,
+                            position: { ...copiedItem.position, x: copiedItem.position.x + 0.5, z: copiedItem.position.z + 0.5 }
+                        }
+                    });
+                    showToast(`✓ Pasted ${copiedItem.name}`);
+                }
+                return;
+            }
+
+            if ((e.key === 'Backspace' || e.key === 'Delete') && selectedId) {
+                e.preventDefault();
+                setShowDeleteConfirm(true);
+                return;
+            }
+        };
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [selectedId, furnitureItems, copiedItem, roomData, showDeleteConfirm, pushHistory]);
+
     const userInitial = user?.email?.charAt(0)?.toUpperCase() || 'D';
 
     // ─── Load existing design ──────────────────────────────────
@@ -349,6 +432,7 @@ const DesignEditor = () => {
                     dispatch({ type: 'LOAD', payload: items });
                 } catch (err) {
                     console.error('Failed to load design:', err);
+                    alert("Debug Error: " + err.message + "\nStack: " + err.stack);
                     navigate('/dashboard');
                 }
             };
@@ -358,12 +442,6 @@ const DesignEditor = () => {
 
     // ─── Collision detection ────────────────────────────────────
     const collisions = checkCollisions(furnitureItems);
-
-    // ─── Snapshot for undo/redo ─────────────────────────────────
-    const pushHistory = useCallback(() => {
-        setHistory((prev) => [...prev, JSON.parse(JSON.stringify(furnitureItems))]);
-        setFuture([]);
-    }, [furnitureItems]);
 
     const undo = () => {
         if (history.length === 0) return;
@@ -423,6 +501,15 @@ const DesignEditor = () => {
         }
         pushHistory();
         dispatch({ type: 'UPDATE', payload: { id: selectedId, changes } });
+    };
+
+    const handleDeleteConfirm = () => {
+        if (!selectedId) return;
+        pushHistory();
+        dispatch({ type: 'REMOVE', payload: selectedId });
+        setSelectedId(null);
+        setShowDeleteConfirm(false);
+        showToast('Item deleted');
     };
 
     // ─── Drag-move item position ────────────────────────────────
@@ -598,12 +685,14 @@ const DesignEditor = () => {
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
                             </svg>
                         </button>
-                        <h1
-                            className="text-2xl font-bold italic text-[#B87A4B]"
+                        <button
+                            onClick={() => navigate('/dashboard')}
+                            className="text-2xl font-bold italic text-[#B87A4B] cursor-pointer hover:opacity-80 transition-opacity"
                             style={{ fontFamily: "'Georgia', 'Times New Roman', serif" }}
+                            title="Go to dashboard"
                         >
                             Vizo
-                        </h1>
+                        </button>
                     </div>
 
                     {/* Right — new design btn + export + cost + theme toggle + profile */}
@@ -613,11 +702,7 @@ const DesignEditor = () => {
                             <button
                                 onClick={() => setShowCostModal(!showCostModal)}
                                 title="Check Cost"
-                                className={`px-4 h-10 rounded-full flex items-center gap-2 border font-medium transition-all cursor-pointer ${
-                                    darkMode 
-                                        ? 'bg-[#333] border-[#444] hover:bg-[#3a3a3a] text-white' 
-                                        : 'bg-[#B87A4B] border-[#B87A4B] hover:bg-[#a56b3f] text-white'
-                                }`}
+                                className={`px-4 h-10 rounded-full flex items-center gap-2 border border-[#B87A4B] font-medium transition-all cursor-pointer hover:bg-[#B87A4B] hover:text-white active:bg-[#a56b3f] active:text-white ${darkMode ? 'bg-[#2a2a2a] text-[#B87A4B]' : 'bg-white text-[#B87A4B]'}`}
                             >
                                 <LuShoppingCart className="w-4 h-4" />
                                 <span className="text-sm">Check Cost</span>
@@ -692,6 +777,11 @@ const DesignEditor = () => {
                 {/* Left — Furniture Catalog (hidden in walk mode) */}
                 {viewMode !== 'walk' && (
                     <FurnitureCatalog onAddFurniture={handleAddFurniture} darkMode={darkMode} />
+                )}
+
+                {/* Delete Confirmation Modal */}
+                {showDeleteConfirm && (
+                    <ConfirmDeleteModal darkMode={darkMode} onConfirm={handleDeleteConfirm} onCancel={() => setShowDeleteConfirm(false)} />
                 )}
 
                 {/* Center — Canvas + Toolbar */}
