@@ -1,7 +1,6 @@
 <div align="center">
 
-<!-- Replace the path below with your actual banner image once added -->
-![Vizo Banner](./docs/banner.png)
+<img src="docs/banner.png" alt="Vizo Banner" width="100%" />
 
 # Vizo — Interior Design Platform
 
@@ -39,70 +38,40 @@ Vizo is a full-stack web application that lets you configure a room, furnish it 
 ## Features
 
 ### Room Configuration
-- Choose from **four room shapes**: Rectangle, Square, L-Shape, and T-Shape
-- Set custom room **dimensions** (length, width, and shape-specific cut parameters)
-- Pick from **6 wall colour presets** (White, Cream, Light Gray, Sage, Sky, Blush)
-- Select **6 floor materials** with realistic textures: Cement, Tiles, Wood, Marble, Carpet, and Concrete
+- 4 room shapes (Rectangle, Square, L-Shape, T-Shape), adjustable dimensions, 6 wall colours, and 6 textured floor materials.
 
 ### 2D Floor Plan View
-- Clean top-down **blueprint view** with labelled dimensions
-- Furniture displayed as colour-coded footprints with size annotations
-- Drag furniture directly on the canvas to reposition
+- Top-down blueprint with dimension labels, color-coded furniture footprints, and direct drag repositioning.
 
 ### 3D Room Visualization
-- Real-time **3D perspective** with orbit controls (zoom, pan, rotate)
-- Full room rendering with walls, floor, and ceiling (toggleable)
-- Directional **sunlight simulation** with 8 compass directions and colour presets (White, Warm, Golden, Sunset, Cool)
-- Accurate **3D furniture models** (.glb/.gltf) loaded per catalog item
+- Real-time 3D view with orbit controls, toggleable ceiling, directional sunlight presets, and GLB/GLTF furniture models.
 
 ### Furniture Catalog
-- Browse a categorised furniture library fetched live from the database
-- **Search** across all categories in real time
-- **Drag-and-drop** items from the catalog panel onto the canvas, or click **+** to place them at the room centre
-- Each item supports 8 **material finishes**: Wood, Metal, Fabric, Leather, Glass, Marble, Plastic, Concrete
+- Searchable, database-driven catalog with drag-and-drop placement, quick-add button, and 8 material finish options.
 
 ### Furniture Transform Controls
-- Select any placed item to open the **Transform Panel**
-- Adjust **position** (X / Z), **rotation** (degrees), and **scale**
-- Apply material and colour overrides per item
-- Delete individual items
+- Per-item transform panel for position, rotation, scale, material/color overrides, and delete actions.
 
 ### Collision Detection
-- Automatic **AABB (axis-aligned bounding box)** collision detection between all furniture pieces
-- Colliding items are highlighted in red for immediate visual feedback
-- First-person walk mode uses **slide-based collision** against both furniture and room walls
+- AABB collision detection highlights overlaps in red and blocks movement through walls/furniture in walk mode.
 
 ### First-Person Walkthrough
-- Enter **walk mode** to explore your room at eye level (1.6 m)
-- **WASD** movement with mouse-look (Pointer Lock API)
-- Hold **Shift** to sprint
-- Full collision avoidance — you cannot walk through walls or furniture
+- Immersive walk mode with WASD + mouse look, sprint support, and realistic room/furniture collision.
 
 ### Export Options
-- Export the current view as a **PNG** screenshot
-- Generate a professional **PDF report** (landscape A4) complete with:
-  - Design name, date, and view type (2D / 3D)
-  - Room shape and dimensions table
-  - Canvas screenshot
-  - Full furniture legend with quantities
+- Export designs as PNG, or generate an A4 PDF with metadata, room specs, screenshot, and furniture legend.
 
 ### Cost Estimation
-- Open the **Cost Modal** to see an itemised breakdown of all placed furniture
-- Displays unit prices, quantities, and total estimated budget
+- Built-in cost modal shows itemized prices, quantities, and total estimated budget.
 
 ### Design Management (Dashboard)
-- Personal **dashboard** showing all saved designs with thumbnail previews
-- Create new designs, open existing ones, or delete unwanted designs
-- Search your designs by name
-- Design cards render a live **SVG room shape preview**
+- User dashboard supports create/open/delete/search, with live SVG room previews for saved designs.
 
 ### Authentication & Roles
-- Secure **JWT-based authentication** (register / login / protected routes)
-- Role-based access: regular users access the Design Editor; admins access the **Admin Dashboard**
-- Passwords hashed with **bcrypt**
+- JWT authentication with protected routes, bcrypt-hashed passwords, and role-based user/admin access.
 
 ### Theming
-- Global **dark / light mode** toggle persisted across the session
+- Global light/dark mode toggle for comfortable editing in different environments.
 
 ---
 
