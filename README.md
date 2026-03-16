@@ -1,4 +1,4 @@
-# RoomPlanner Pro
+# Vizo
 
 A web-based interior design application built with the MERN stack, featuring 3D room visualization, drag-and-drop furniture placement, and real-time collaboration.
 
@@ -75,6 +75,22 @@ cd client && npm run dev
 
 - **Frontend:** [http://localhost:5173](http://localhost:5173)
 - **Backend API:** [http://localhost:5000](http://localhost:5000)
+
+## Unit Testing
+
+### Client unit tests
+
+```bash
+cd client
+npm run test
+```
+
+### Server unit tests
+
+```bash
+cd server
+npm run test
+```
 
 ## License
 
