@@ -44,6 +44,9 @@ const designSchema = new mongoose.Schema(
                 rotation: { type: Number, default: 0 },
                 scale: { type: Number, default: 1 },
                 color: { type: String, default: '#8B7355' },
+                material: { type: String, default: 'wood' },
+                category: String,
+                price: { type: Number, default: 0 },
             },
         ],
         thumbnail: {
